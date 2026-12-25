@@ -88,7 +88,7 @@ Both deployment targets use the same shared backend implementation in `server/fe
 
 ## 5. Optional live AI summaries
 
-The server can optionally use an OpenAI-compatible Chat Completions endpoint to turn article source material into the fields used by a reel. This is separate from the no-required-paid-key scheduled knowledge-card workflow documented in [`docs/BACKEND-SETUP.md`](docs/BACKEND-SETUP.md):
+The server can optionally use an OpenAI-compatible Chat Completions endpoint to turn live article source material into the fields used by a reel. This is separate from the scheduled Gemini Wikipedia-reel workflow documented in [`docs/BACKEND-SETUP.md`](docs/BACKEND-SETUP.md); that workflow uses the GitHub Actions secret `GEMINI_API_KEY` and does not require this optional server integration:
 
 - `title`
 - `hook` — a factual curiosity opener

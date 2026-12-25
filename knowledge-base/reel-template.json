@@ -1,0 +1,11 @@
+{
+  "title": "{{title}}",
+  "hook": "{{hook}}",
+  "gist": "{{gist}}",
+  "takeaways": [
+    "{{takeaway_1}}",
+    "{{takeaway_2}}",
+    "{{takeaway_3}}"
+  ],
+  "period": "{{period}}"
+}

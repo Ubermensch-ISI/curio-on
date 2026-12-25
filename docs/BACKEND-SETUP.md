@@ -21,10 +21,10 @@ It saves report metadata, attribution and links—not full articles. It runs eve
 
 ## 3. Generate learning cards with AI
 
-1. Create a Hugging Face token that can call **Inference Providers**.
-2. Add it as the GitHub Actions secret `HF_TOKEN`.
-3. Run **Actions → Generate open-knowledge cards → Run workflow**. One source-linked Wikipedia learning card is generated weekly and included in feeds.
+1. In Google AI Studio, create an API key for a project **without billing enabled** and check which Gemini Flash-Lite model IDs are available to that project.
+2. In GitHub **Settings → Secrets and variables → Actions**, add the secret `GEMINI_API_KEY`. Optionally add the variable `GEMINI_MODEL` with the exact model ID shown in AI Studio; the default is `gemini-2.5-flash-lite`.
+3. Allow GitHub Actions to write repository contents. **Generate daily learning reels** runs at 8 PM India time and keeps creating source-linked cards from varied Wikipedia topics until 11 PM or Gemini returns a quota/rate-limit response. It saves the finished reels to the knowledge base and the feed. A quota response pauses that day; the next scheduled run is the next day. You can also start it manually from **Actions**, but it only generates during the 8–11 PM window.
 
-The default open model uses Hugging Face's hosted free allowance when available. Free quota and model availability can change; no AI token is required for the rest of the app.
+The reel template is [`knowledge-base/reel-template.json`](../knowledge-base/reel-template.json); it supplies the title, hook, summary, three takeaways and time/topic label shown by the existing reel design. Gemini free quotas and available model IDs can change. Keeping billing disabled prevents paid usage; the workflow treats a quota/rate-limit response as a stop signal.
 
 **Check:** run `npm run check`. More details: `README.md`; use a real support email and review privacy/licensing before public launch.

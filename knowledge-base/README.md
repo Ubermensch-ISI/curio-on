@@ -23,7 +23,9 @@ The backend fetches the current article using Wikimedia's REST API, extracts rea
 
 ## Scheduled source-grounded cards
 
-`generated.json` is maintained by the `Generate open-knowledge cards` GitHub Actions workflow. Each run selects a new Wikipedia page from a rotating topic, sends only its extract to the configured open model, and stores the source link, revision, licence note and formatted card fields. Review generated cards for accuracy before commercial reuse. Do not add API tokens to these JSON files.
+`generated.json` is maintained by the `Generate daily learning reels` GitHub Actions workflow. Each run selects new Wikipedia pages from rotating topics, sends only each extract to Gemini, and stores the source link, revision, licence note and formatted card fields. Generation is scheduled for 20:00–23:00 Asia/Kolkata and stops on a quota/rate-limit response. `generation-state.json` records that daily pause so reruns do not keep calling after the limit is reached.
+
+Edit `reel-template.json` to adjust the generated fields. The placeholders map to the existing reel component (`title`, `hook`, `gist`, three `takeaways`, and `period`). Review generated cards for accuracy before commercial reuse. Do not add API tokens to these JSON files.
 
 ## Add other subjects
 

@@ -1,8 +1,8 @@
-name: Generate open-knowledge cards
+name: Generate daily learning reels
 
 on:
   schedule:
-    - cron: '30 5 * * 1'
+    - cron: '30 14 * * *'
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,7 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 190
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,19 +23,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Create one source-grounded learning card
+      - name: Generate source-grounded reels within the daily window
         run: node scripts/generate-knowledge.mjs
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_MODEL: ${{ vars.HF_MODEL }}
-      - name: Commit generated card when it changes
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      - name: Commit generated reels and quota checkpoint
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add knowledge-base/generated.json
+          git add knowledge-base/generated.json knowledge-base/generation-state.json
           if git diff --cached --quiet; then
-            echo "No new knowledge card."
+            echo "No generated reel or state change."
           else
-            git commit -m "Add source-grounded knowledge card"
+            git commit -m "Generate source-grounded learning reels"
             git push
           fi
