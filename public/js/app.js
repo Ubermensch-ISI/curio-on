@@ -79,14 +79,12 @@ function showLoading() {
 function showError(message) {
   feedElement.innerHTML = `<section class="error-state"><p class="loading-kicker">A tiny internet hiccup</p><h1>Curiosity is<br>temporarily offline<span>.</span></h1><p>${escapeHtml(message || 'The content sources did not respond. Try again in a moment.')}</p><button type="button" id="retryFeed">Try again</button></section>`;
   $('#retryFeed')?.addEventListener('click', () => loadCategory(state.category, true));
-  $('#feedCount').textContent = '— / —';
   $('#progressFill').style.width = '0%';
 }
 
 function showEmptySaved() {
   feedElement.innerHTML = `<section class="empty-state"><p class="empty-kicker">A shelf for your curiosity</p><h1>Nothing saved<br>just yet<span>.</span></h1><p>Tap the heart on any reel to keep it here. Your saved ideas stay in this browser.</p><button type="button" id="backToFeed">Back to the feed</button></section>`;
   $('#backToFeed')?.addEventListener('click', () => loadCategory('all'));
-  $('#feedCount').textContent = '— / —';
   $('#progressFill').style.width = '0%';
 }
 
@@ -150,6 +148,7 @@ async function loadNextPage(fresh = false) {
     state.hasMore = false;
   } finally {
     state.loading = false;
+    if (state.hasMore) updateProgress();
   }
 }
 
@@ -184,10 +183,9 @@ function updateProgress() {
   const height = feedElement.clientHeight || 1;
   const index = Math.min(reels.length - 1, Math.max(0, Math.round(feedElement.scrollTop / height)));
   state.activeIndex = index;
-  $('#feedCount').textContent = `${String(index + 1).padStart(2, '0')} / ${String(reels.length).padStart(2, '0')}`;
   const percent = reels.length <= 1 ? 100 : (index / (reels.length - 1)) * 100;
   $('#progressFill').style.width = `${percent}%`;
-  if (!state.savedMode && state.hasMore && !state.loading && reels.length - index <= 3) loadNextPage();
+  if (!state.savedMode && state.hasMore && !state.loading && reels.length - index - 1 < 5) loadNextPage();
 }
 
 function scrollToReel(index) {
@@ -245,7 +243,6 @@ feedElement.addEventListener('click', async (event) => {
 
 feedElement.addEventListener('scroll', () => {
   window.requestAnimationFrame(updateProgress);
-  $('#nextReel').disabled = state.activeIndex >= $$('.reel', feedElement).length - 1 && !state.hasMore;
 }, { passive: true });
 
 feedElement.addEventListener('keydown', (event) => {
@@ -265,14 +262,6 @@ $('#topicNav').addEventListener('click', (event) => {
 });
 $('#savedToggle').addEventListener('click', () => state.savedMode ? loadCategory('all') : loadSaved());
 $('#refreshFeed').addEventListener('click', () => loadCategory(state.category === 'saved' ? 'all' : state.category, true));
-$('#nextReel').addEventListener('click', async () => {
-  const count = $$('.reel', feedElement).length;
-  if (state.activeIndex + 1 < count) scrollToReel(state.activeIndex + 1);
-  else if (state.hasMore) {
-    await loadNextPage();
-    scrollToReel(count);
-  }
-});
 
 $('#searchOpen').addEventListener('click', () => {
   $('#wikiQuery').value = '';
