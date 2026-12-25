@@ -44,6 +44,15 @@ export function markReelSeen(id) {
   } catch { /* Keep the in-memory seen list when browser storage is unavailable. */ }
 }
 
+export function markReelsUnseen(ids) {
+  for (const id of ids) {
+    if (typeof id !== 'string' || !id) continue;
+    try {
+      localStorage.removeItem(`${SEEN_KEY_PREFIX}${encodeURIComponent(id)}`);
+    } catch { /* The in-memory session can still cycle if storage is unavailable. */ }
+  }
+}
+
 export function getReelNumber(id) {
   if (typeof id !== 'string' || !id) return 0;
   const key = `${NUMBER_KEY_PREFIX}${encodeURIComponent(id)}`;

@@ -1,5 +1,5 @@
 import { fetchFeed, fetchHealth, searchWikipedia, fetchWikipediaReel } from './api.js';
-import { getSavedItems, getSeenReelIds, markReelSeen, toggleSaved } from './storage.js';
+import { getSavedItems, getSeenReelIds, markReelSeen, markReelsUnseen, toggleSaved } from './storage.js';
 import { escapeHtml, renderReel, updateSavedButtons } from './render.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -89,12 +89,6 @@ function showEmptySaved() {
   $('#progressFill').style.width = '0%';
 }
 
-function showCaughtUp() {
-  feedElement.innerHTML = `<section class="empty-state"><p class="empty-kicker">A feed without repeats</p><h1>You're all caught<br>up<span>.</span></h1><p>You've seen all the available reels in this feed. Check again later for new stories.</p><button type="button" id="refreshUnseen">Check for new reels</button></section>`;
-  $('#refreshUnseen')?.addEventListener('click', () => loadCategory(state.category, true));
-  $('#progressFill').style.width = '0%';
-}
-
 async function loadCategory(category = 'all', fresh = false) {
   state.category = category;
   state.savedMode = false;
@@ -131,35 +125,61 @@ async function loadNextPage(fresh = false) {
   state.loading = true;
   const wasEmpty = state.items.length === 0;
   try {
-    let response;
-    let incoming = [];
-    do {
-      response = await fetchFeed(state.category, state.offset, 8, fresh);
-      fresh = false;
-      const responseItems = Array.isArray(response.items) ? response.items : [];
-      const existing = new Set([...state.items.map((item) => item.id), ...state.seenIds]);
-      incoming = responseItems.filter((item) => {
-        if (!item?.id || existing.has(item.id)) return false;
-        existing.add(item.id);
-        return true;
-      });
-      const nextOffset = response.offset + responseItems.length;
-      const advanced = nextOffset > state.offset;
-      state.offset = nextOffset;
-      state.hasMore = Boolean(response.hasMore && advanced);
-    } while (!incoming.length && state.hasMore);
+    const fetchNextUnseen = async (refresh = false) => {
+      let response;
+      let incoming = [];
+      const scannedIds = new Set();
+      do {
+        response = await fetchFeed(state.category, state.offset, 8, refresh);
+        refresh = false;
+        const responseItems = Array.isArray(response.items) ? response.items : [];
+        for (const item of responseItems) if (item?.id) scannedIds.add(item.id);
+        const existing = new Set([...state.items.map((item) => item.id), ...state.seenIds]);
+        incoming = responseItems.filter((item) => {
+          if (!item?.id || existing.has(item.id)) return false;
+          existing.add(item.id);
+          return true;
+        });
+        const nextOffset = response.offset + responseItems.length;
+        const advanced = nextOffset > state.offset;
+        state.offset = nextOffset;
+        state.hasMore = Boolean(response.hasMore && advanced);
+      } while (!incoming.length && state.hasMore);
+      return { incoming, scannedIds };
+    };
 
+    let result = await fetchNextUnseen(fresh);
+    let restarted = false;
+    if (!result.incoming.length) {
+      state.offset = 0;
+      state.hasMore = true;
+      result = await fetchNextUnseen(true);
+    }
+    if (!result.incoming.length) {
+      const cycleIds = new Set([...state.items.map((item) => item.id), ...result.scannedIds]);
+      markReelsUnseen(cycleIds);
+      for (const id of cycleIds) state.seenIds.delete(id);
+      state.items = [];
+      state.offset = 0;
+      state.hasMore = true;
+      feedElement.scrollTop = 0;
+      result = await fetchNextUnseen();
+      restarted = true;
+    }
+
+    const { incoming } = result;
     if (incoming.length) {
-      const start = state.items.length;
-      state.items.push(...incoming);
-      if (wasEmpty) {
+      const start = restarted ? 0 : state.items.length;
+      if (restarted) state.items = incoming;
+      else state.items.push(...incoming);
+      if (wasEmpty || restarted) {
         feedElement.innerHTML = incoming.map((item, index) => renderReel(item, start + index, start + incoming.length)).join('');
       } else {
         feedElement.insertAdjacentHTML('beforeend', incoming.map((item, index) => renderReel(item, start + index, start + incoming.length)).join(''));
       }
     }
     if (wasEmpty && !incoming.length) {
-      showCaughtUp();
+      showError('The configured sources did not return any stories. Try again shortly.');
     }
     updateProgress();
   } catch (error) {

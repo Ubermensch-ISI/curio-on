@@ -518,13 +518,17 @@ async function buildItems(category, offset, limit) {
   const hasCategoryKnowledge = Boolean(KNOWLEDGE_BASES[category]);
   const needWiki = hasCategoryKnowledge || category === 'all' || category === 'discovery';
   const wikiCategory = category === 'all' ? 'history' : (hasCategoryKnowledge ? category : 'history');
+  const wikiCount = KNOWLEDGE_BASES[wikiCategory]?.items.length || 0;
   const wikiLimit = needWiki
-    ? Math.min((KNOWLEDGE_BASES[wikiCategory]?.items.length || 0), category === 'history' || category === 'all' ? limit : 3)
+    ? category === 'all' ? wikiCount : Math.min(wikiCount, category === 'history' ? limit : 3)
     : 0;
-  const wikiOffset = category === wikiCategory ? offset : 0;
+  const wikiOffset = category === 'all' ? 0 : category === wikiCategory ? offset : 0;
   const gdeltCategories = category === 'all' ? [...categories, 'all'] : categories;
   const tasks = [collectRss(categories), collectGdelt(gdeltCategories)];
-  if (needWiki && wikiLimit > 0) tasks.push(fetchWikiBatch(wikiOffset, Math.min(wikiLimit, limit), wikiCategory));
+  if (needWiki && wikiLimit > 0) {
+    const fetchLimit = category === 'all' ? wikiLimit : Math.min(wikiLimit, limit);
+    tasks.push(fetchWikiBatch(wikiOffset, fetchLimit, wikiCategory));
+  }
   const results = await Promise.allSettled(tasks);
   const items = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
   let merged = deduplicate(items);
