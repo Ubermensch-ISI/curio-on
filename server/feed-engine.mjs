@@ -445,6 +445,67 @@ function deduplicate(items) {
   });
 }
 
+function publisherKey(item) {
+  if (/^BBC(?:\b| ·)/i.test(item.sourceLabel || '')) return 'bbc';
+  return item.sourceDomain || item.sourceLabel || item.sourceType || 'other';
+}
+
+function interleaveSources(items) {
+  const sources = new Map();
+  for (const item of items.sort((a, b) => (b._sort || 0) - (a._sort || 0))) {
+    const source = publisherKey(item);
+    if (!sources.has(source)) sources.set(source, []);
+    sources.get(source).push(item);
+  }
+  const queues = [...sources.values()];
+  const mixed = [];
+  while (queues.length) {
+    for (let index = queues.length - 1; index >= 0; index -= 1) {
+      const item = queues[index].shift();
+      if (item) mixed.push(item);
+      if (!queues[index].length) queues.splice(index, 1);
+    }
+  }
+  return mixed;
+}
+
+function interleaveAllCategories(items) {
+  const byCategory = new Map();
+  for (const item of items) {
+    const category = item.category || 'discovery';
+    if (!byCategory.has(category)) byCategory.set(category, []);
+    byCategory.get(category).push(item);
+  }
+  const categories = ['history', 'sports', 'discovery', 'science', 'world', 'india', 'all']
+    .filter((category) => byCategory.has(category))
+    .map((category) => interleaveSources(byCategory.get(category)));
+  const mixed = [];
+  let nextCategory = 0;
+  let lastPublisher = '';
+  while (categories.some((queue) => queue.length)) {
+    let selected = -1;
+    let selectedItem = -1;
+    for (let step = 0; step < categories.length; step += 1) {
+      const index = (nextCategory + step) % categories.length;
+      const itemIndex = categories[index].findIndex((item) => publisherKey(item) !== lastPublisher);
+      if (itemIndex >= 0) {
+        selected = index;
+        selectedItem = itemIndex;
+        break;
+      }
+    }
+    if (selected < 0) {
+      selected = categories.findIndex((queue) => queue.length);
+      selectedItem = 0;
+    }
+    const [item] = categories[selected].splice(selectedItem, 1);
+    mixed.push(item);
+    lastPublisher = publisherKey(item);
+    nextCategory = (selected + 1) % categories.length;
+  }
+  return mixed;
+}
+
 function getCategories(category) {
   if (category === 'all') return ['history', 'world', 'india', 'science', 'sports', 'discovery'];
   if (category === 'history') return ['history'];
@@ -483,6 +544,8 @@ async function buildItems(category, offset, limit) {
       }
     }
     merged = interleaved;
+  } else if (category === 'all') {
+    merged = interleaveAllCategories(merged);
   } else {
     merged.sort((a, b) => (b._sort || 0) - (a._sort || 0));
   }
