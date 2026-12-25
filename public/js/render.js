@@ -1,4 +1,4 @@
-import { isSaved } from './storage.js';
+import { getReelNumber, isSaved } from './storage.js';
 
 export function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -42,7 +42,7 @@ export function renderReel(item, index, total) {
   const imageMarkup = imageUrl
     ? `<img class="art-image" src="${escapeHtml(imageUrl)}" alt="Illustration for ${title}" loading="lazy" referrerpolicy="no-referrer"><span class="art-emoji" hidden>${emoji}</span>`
     : `<img class="art-image" alt="" hidden><span class="art-emoji">${emoji}</span>`;
-  const serial = String(index + 1).padStart(2, '0');
+  const serial = String(getReelNumber(item.id) || index + 1).padStart(2, '0');
   const displayDate = date ? `<span class="reel-date">${escapeHtml(date)}</span>` : '';
 
   return `<article class="reel" data-reel-id="${escapeHtml(item.id)}" data-accent="${accent}" aria-label="${title}">

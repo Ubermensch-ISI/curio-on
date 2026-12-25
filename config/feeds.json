@@ -188,8 +188,8 @@
   "gdelt": {
     "enabled": true,
     "endpoint": "https://api.gdeltproject.org/api/v2/doc/doc",
-    "timespan": "3d",
-    "maxrecords": 20,
+    "timespan": "7d",
+    "maxrecords": 50,
     "queries": {
       "world": "(world OR global OR international) sourcelang:English",
       "india": "India sourcelang:English",

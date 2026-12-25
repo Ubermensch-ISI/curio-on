@@ -1,5 +1,7 @@
 const STORAGE_KEY = 'curio.saved.v1';
 const SEEN_KEY_PREFIX = 'curio.seen.v1:';
+const NUMBER_KEY_PREFIX = 'curio.reel-number.v1:';
+const NUMBER_COUNTER_KEY = 'curio.reel-number-counter.v1';
 
 function readAll() {
   try {
@@ -40,4 +42,30 @@ export function markReelSeen(id) {
   try {
     localStorage.setItem(`${SEEN_KEY_PREFIX}${encodeURIComponent(id)}`, '1');
   } catch { /* Keep the in-memory seen list when browser storage is unavailable. */ }
+}
+
+export function getReelNumber(id) {
+  if (typeof id !== 'string' || !id) return 0;
+  const key = `${NUMBER_KEY_PREFIX}${encodeURIComponent(id)}`;
+  try {
+    const existing = Number.parseInt(localStorage.getItem(key) || '', 10);
+    if (Number.isSafeInteger(existing) && existing > 0) return existing;
+
+    let next = Number.parseInt(localStorage.getItem(NUMBER_COUNTER_KEY) || '', 10);
+    if (!Number.isSafeInteger(next) || next < 1) {
+      let highest = 0;
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const currentKey = localStorage.key(index);
+        if (!currentKey?.startsWith(NUMBER_KEY_PREFIX)) continue;
+        const number = Number.parseInt(localStorage.getItem(currentKey) || '', 10);
+        if (Number.isSafeInteger(number)) highest = Math.max(highest, number);
+      }
+      next = highest + 1;
+    }
+    localStorage.setItem(key, String(next));
+    localStorage.setItem(NUMBER_COUNTER_KEY, String(next + 1));
+    return next;
+  } catch {
+    return 0;
+  }
 }

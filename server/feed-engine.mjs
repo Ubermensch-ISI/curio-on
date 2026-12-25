@@ -230,7 +230,7 @@ async function fetchRssFeed(feed) {
   const cached = cacheGet(key);
   if (cached) return cached;
   const xml = await fetchText(feed.url, 8000);
-  const items = parseRss(xml, feed).slice(0, 18);
+  const items = parseRss(xml, feed).slice(0, 30);
   return cacheSet(key, items, Math.min(DEFAULT_TTL, 900));
 }
 
@@ -518,9 +518,11 @@ async function buildItems(category, offset, limit) {
   const hasCategoryKnowledge = Boolean(KNOWLEDGE_BASES[category]);
   const needWiki = hasCategoryKnowledge || category === 'all' || category === 'discovery';
   const wikiCategory = category === 'all' ? 'history' : (hasCategoryKnowledge ? category : 'history');
-  const wikiLimit = needWiki ? Math.min((KNOWLEDGE_BASES[wikiCategory]?.items.length || 0), category === 'history' ? limit : 3) : 0;
+  const wikiLimit = needWiki
+    ? Math.min((KNOWLEDGE_BASES[wikiCategory]?.items.length || 0), category === 'history' || category === 'all' ? limit : 3)
+    : 0;
   const wikiOffset = category === wikiCategory ? offset : 0;
-  const gdeltCategories = category === 'all' ? ['all'] : categories;
+  const gdeltCategories = category === 'all' ? [...categories, 'all'] : categories;
   const tasks = [collectRss(categories), collectGdelt(gdeltCategories)];
   if (needWiki && wikiLimit > 0) tasks.push(fetchWikiBatch(wikiOffset, Math.min(wikiLimit, limit), wikiCategory));
   const results = await Promise.allSettled(tasks);

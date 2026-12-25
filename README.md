@@ -150,7 +150,8 @@ The For You feed balances its category and publisher sources so a burst of recen
 - AI-assisted title, hook, gist and takeaway fields when configured.
 - Publisher attribution and source links in every reel.
 - Save/bookmark in browser local storage; no login or Firebase required.
-- Reels are remembered as viewed in browser storage and skipped on later feed loads; clear browser storage to replay them.
+- Viewed reels are remembered across all sections and skipped on later feed loads; reel numbers are stable across sections. Clear browser storage to replay them.
+- For You draws from every topic feed, keeps a seven-day news window, and continues through older available feed items when paging.
 - Graceful fallback if a feed or AI provider is unavailable.
 - No article-page scraping, no paywall bypass and no automatic reproduction of full third-party articles.
 
