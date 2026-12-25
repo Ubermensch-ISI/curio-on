@@ -245,17 +245,34 @@ function scrollToReel(index) {
   reels[clamped].scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+async function loadSharedReel(id, category) {
+  const categories = ['all', 'history', 'science', 'world', 'india', 'sports', 'discovery'];
+  const targetCategory = categories.includes(category) ? category : 'all';
+  state.seenIds.delete(id);
+  markReelsUnseen(new Set([id]));
+  await loadCategory(targetCategory);
+  while (!state.items.some((item) => item.id === id) && state.hasMore) {
+    await loadNextPage();
+  }
+  const index = state.items.findIndex((item) => item.id === id);
+  if (index >= 0) scrollToReel(index);
+  else toast('This Curio post is no longer available.');
+}
+
 async function shareItem(item) {
   if (!item) return;
-  const url = safeHttp(item.sourceUrl) || window.location.href;
+  const sharedUrl = new URL('/', window.location.origin);
+  sharedUrl.searchParams.set('reel', item.id);
+  sharedUrl.searchParams.set('category', item.category || 'all');
+  const url = sharedUrl.href;
   const shareData = { title: item.title || 'Curio', text: item.hook || item.gist || 'Something worth knowing from Curio.', url };
   try {
     if (navigator.share) await navigator.share(shareData);
     else if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(`${shareData.title}\n${shareData.text}\n${url}`);
-      toast('Source link copied.');
+      toast('Curio post link copied.');
     } else {
-      toast('Open the source button to share this story.');
+      toast('Sharing is not available in this browser.');
     }
   } catch (error) {
     if (error?.name !== 'AbortError') toast('Sharing is not available in this browser.');
@@ -494,4 +511,9 @@ initializeAccount(({ user, bookmarks, error }) => {
   showAccountMessage(`Firebase initialization failed: ${error.message}`);
 });
 
-await Promise.all([checkHealth(), loadCategory('all')]);
+const sharedUrl = new URL(window.location.href);
+const sharedReelId = sharedUrl.searchParams.get('reel');
+const initialFeedLoad = sharedReelId
+  ? loadSharedReel(sharedReelId, sharedUrl.searchParams.get('category'))
+  : loadCategory('all');
+await Promise.all([checkHealth(), initialFeedLoad]);
