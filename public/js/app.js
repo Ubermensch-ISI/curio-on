@@ -210,7 +210,7 @@ function updateProgress() {
   }
   const percent = reels.length <= 1 ? 100 : (index / (reels.length - 1)) * 100;
   $('#progressFill').style.width = `${percent}%`;
-  if (!state.savedMode && state.hasMore && !state.loading && reels.length - index - 1 < 5) loadNextPage();
+  if (!state.savedMode && state.hasMore && !state.loading && reels.length - index - 1 < 8) loadNextPage();
 }
 
 function scrollToReel(index) {
