@@ -140,6 +140,8 @@ The GDELT DOC 2.0 API is used as a no-key news-discovery layer for World, India,
 
 GDELT source metadata is cached briefly. The RSS layer provides publisher-written summaries when a feed includes them.
 
+The For You feed balances its category and publisher sources so a burst of recent stories from one outlet does not dominate consecutive reels.
+
 ## 9. Current capabilities and deliberate boundaries
 
 - Full-viewport vertical reels with CSS scroll snapping, touch swipes, mouse wheel and keyboard controls.
