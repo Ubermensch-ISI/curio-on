@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "subject": "History",
+  "description": "Curated starting points. The server fetches the latest Wikipedia article content for each title, then creates a short reel. Add entries here to expand the history library.",
+  "items": [
+    {
+      "id": "indus-valley-civilisation",
+      "title": "Indus Valley Civilisation",
+      "wikipediaTitle": "Indus Valley Civilisation",
+      "period": "Bronze Age · South Asia",
+      "hook": "How did a civilisation build remarkably planned cities without leaving us a readable archive?",
+      "fallbackGist": "The Indus or Harappan civilisation was one of the ancient world's major urban cultures. Its cities are known for planned streets, drainage, craft production and extensive trade networks. Its undeciphered script means many parts of its political and social life remain open questions.",
+      "accent": "coral",
+      "emoji": "🏺"
+    },
+    {
+      "id": "nalanda",
+      "title": "Nalanda Mahavihara",
+      "wikipediaTitle": "Nalanda mahavihara",
+      "period": "Ancient India · Learning",
+      "hook": "A residential centre of learning drew scholars across Asia long before the modern university campus existed.",
+      "fallbackGist": "Nalanda was a major Buddhist monastic and scholastic centre in present-day Bihar. It attracted students and teachers from different parts of Asia and supported study across philosophy, logic, grammar, medicine and other disciplines. Its archaeological remains reveal a large, organised institution.",
+      "accent": "lilac",
+      "emoji": "📚"
+    },
+    {
+      "id": "ashoka",
+      "title": "Ashoka the Great",
+      "wikipediaTitle": "Ashoka",
+      "period": "Maurya Empire · 3rd century BCE",
+      "hook": "One of ancient India's most powerful rulers made public messages about ethics a lasting part of his legacy.",
+      "fallbackGist": "Ashoka ruled much of the Indian subcontinent as a Mauryan emperor. Inscriptions on rocks and pillars communicate his ideas about dhamma, welfare and governance. The Kalinga war is central to later accounts of his change in political and moral outlook.",
+      "accent": "mint",
+      "emoji": "🪷"
+    },
+    {
+      "id": "library-of-alexandria",
+      "title": "Library of Alexandria",
+      "wikipediaTitle": "Library of Alexandria",
+      "period": "Hellenistic world · Egypt",
+      "hook": "The ancient world's famous library was more than a room full of scrolls: it was a state-backed research project.",
+      "fallbackGist": "The Library of Alexandria was part of a larger scholarly institution in Ptolemaic Egypt. It became a symbol of the Hellenistic world's ambitions to collect, study and organise knowledge. Its history is complex, and the popular story of a single catastrophic burning oversimplifies its decline.",
+      "accent": "sunshine",
+      "emoji": "🏛️"
+    },
+    {
+      "id": "silk-road",
+      "title": "The Silk Road",
+      "wikipediaTitle": "Silk Road",
+      "period": "Eurasia · Trade networks",
+      "hook": "There was never just one Silk Road. It was a changing web of routes carrying goods, beliefs and technologies.",
+      "fallbackGist": "The Silk Road refers to interconnected trade routes linking East Asia, Central Asia, South Asia, the Middle East and Europe. Merchants, pilgrims, diplomats and migrants moved much more than silk: religions, technologies, artistic styles and diseases travelled along these networks too.",
+      "accent": "blue",
+      "emoji": "🐪"
+    },
+    {
+      "id": "black-death",
+      "title": "The Black Death",
+      "wikipediaTitle": "Black Death",
+      "period": "14th century · Eurasia and Europe",
+      "hook": "A pandemic did not only change population numbers; it reshaped labour, belief and political power.",
+      "fallbackGist": "The Black Death was a devastating plague pandemic that spread through Europe, Asia and North Africa in the mid-14th century. Its effects varied by region, but the demographic shock changed economies, social relations, religious life and patterns of work for generations.",
+      "accent": "pink",
+      "emoji": "🧭"
+    },
+    {
+      "id": "gutenberg-press",
+      "title": "The Printing Revolution",
+      "wikipediaTitle": "Printing press",
+      "period": "15th century · Europe",
+      "hook": "A new way to reproduce text helped ideas travel faster, farther and to more readers.",
+      "fallbackGist": "Movable-type printing in Europe, associated with Johannes Gutenberg, transformed the production and circulation of books. Printing did not invent literacy or books, but it changed the scale, speed and economics of copying texts and helped reshape religion, science and public debate.",
+      "accent": "orange",
+      "emoji": "🖨️"
+    },
+    {
+      "id": "haitian-revolution",
+      "title": "Haitian Revolution",
+      "wikipediaTitle": "Haitian Revolution",
+      "period": "1791–1804 · Atlantic world",
+      "hook": "The only successful large-scale revolt by enslaved people to establish an independent state changed the Atlantic world.",
+      "fallbackGist": "The Haitian Revolution was a complex uprising in the French colony of Saint-Domingue. Enslaved people, free people of colour and other groups fought through a series of conflicts that ended with Haiti's independence in 1804. It challenged slavery and colonial rule across the Atlantic.",
+      "accent": "mint",
+      "emoji": "✊🏽"
+    },
+    {
+      "id": "constantinople-1453",
+      "title": "Fall of Constantinople",
+      "wikipediaTitle": "Fall of Constantinople",
+      "period": "1453 · Byzantine and Ottoman history",
+      "hook": "The capture of one city became a turning point in histories of the Mediterranean and southeast Europe.",
+      "fallbackGist": "Constantinople fell to the Ottoman Empire in 1453 after centuries as the capital of the Byzantine Empire. The event ended the Byzantine imperial state and strengthened Ottoman control over a strategically important city connecting routes between Europe and Asia.",
+      "accent": "coral",
+      "emoji": "🕌"
+    },
+    {
+      "id": "indian-ocean-trade",
+      "title": "Indian Ocean Trade",
+      "wikipediaTitle": "Indian Ocean trade",
+      "period": "Maritime history · Afro-Eurasia",
+      "hook": "For centuries, monsoon winds helped connect ports from East Africa to India and Southeast Asia.",
+      "fallbackGist": "Indian Ocean trade consisted of maritime networks linking East Africa, the Arabian Peninsula, India, Sri Lanka, Southeast Asia and China. Sailors used seasonal monsoon patterns, while merchants exchanged spices, textiles, ceramics, metals, religious ideas and cultural practices.",
+      "accent": "blue",
+      "emoji": "⛵"
+    },
+    {
+      "id": "mughal-empire",
+      "title": "The Mughal Empire",
+      "wikipediaTitle": "Mughal Empire",
+      "period": "Early modern South Asia",
+      "hook": "A dynasty that ruled much of South Asia built a political system that mixed military power, negotiation and cultural exchange.",
+      "fallbackGist": "The Mughal Empire was a major early modern empire in South Asia, founded by Babur in 1526. Its rulers governed diverse regions and communities through military power, alliances, revenue administration and cultural patronage. Its influence remains visible in architecture, language, art and institutions.",
+      "accent": "lilac",
+      "emoji": "👑"
+    },
+    {
+      "id": "meiji-restoration",
+      "title": "Meiji Restoration",
+      "wikipediaTitle": "Meiji Restoration",
+      "period": "1868 · Japan",
+      "hook": "In a few decades, Japan reorganised its state, military and economy at extraordinary speed.",
+      "fallbackGist": "The Meiji Restoration of 1868 ended the Tokugawa shogunate and restored formal imperial rule. The new leadership pursued centralisation, industrialisation, military reform and changes to education and law, transforming Japan into a modern industrial power while also expanding its imperial ambitions.",
+      "accent": "sunshine",
+      "emoji": "🗾"
+    }
+  ]
+}

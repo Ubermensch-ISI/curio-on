@@ -1,0 +1,14 @@
+{
+  "name": "curio-learning-feed",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "A bright, full-screen learning and discovery feed powered by open knowledge sources.",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "node server/dev-server.mjs",
+    "check": "node --check server/feed-engine.mjs && node --check server/dev-server.mjs && node --check api/feed.mjs && node --check netlify/functions/feed.cjs && node --check public/js/app.js && node --check public/js/api.js && node --check public/js/render.js && node --check public/js/storage.js"
+  }
+}

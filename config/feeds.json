@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "note": "Feeds supply headlines and publisher-provided RSS descriptions only. Check each publisher's current terms before commercial display or monetisation.",
+  "feeds": [
+    {
+      "id": "jstor-daily",
+      "name": "JSTOR Daily",
+      "category": "history",
+      "url": "https://daily.jstor.org/feed/",
+      "enabled": true,
+      "kind": "rss",
+      "description": "Research-informed stories from JSTOR Daily.",
+      "terms": "Credit JSTOR Daily and link to the original story. Confirm syndication and commercial-use conditions before monetisation.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "daily.jstor.org"
+      ]
+    },
+    {
+      "id": "bbc-world",
+      "name": "BBC News · World",
+      "category": "world",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "enabled": true,
+      "kind": "rss",
+      "description": "International news headlines and publisher-provided summaries.",
+      "terms": "BBC feed terms may restrict commercial use. Obtain permission where required before public commercial reuse.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "feeds.bbci.co.uk"
+      ]
+    },
+    {
+      "id": "bbc-india",
+      "name": "BBC News · India",
+      "category": "india",
+      "url": "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml",
+      "enabled": true,
+      "kind": "rss",
+      "description": "India-focused reporting.",
+      "terms": "BBC feed terms may restrict commercial use. Obtain permission where required before public commercial reuse.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "feeds.bbci.co.uk"
+      ]
+    },
+    {
+      "id": "indian-express",
+      "name": "The Indian Express",
+      "category": "india",
+      "url": "https://indianexpress.com/feed/",
+      "enabled": true,
+      "kind": "rss",
+      "description": "Latest stories from The Indian Express.",
+      "terms": "Display only permitted feed metadata and short descriptions, credit and link to the publisher, and check current publisher terms.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "indianexpress.com"
+      ]
+    },
+    {
+      "id": "bbc-science",
+      "name": "BBC News · Science & Environment",
+      "category": "science",
+      "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+      "enabled": true,
+      "kind": "rss",
+      "description": "Science, climate and environment reporting.",
+      "terms": "BBC feed terms may restrict commercial use. Obtain permission where required before public commercial reuse.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "feeds.bbci.co.uk"
+      ]
+    },
+    {
+      "id": "nasa",
+      "name": "NASA",
+      "category": "science",
+      "url": "https://www.nasa.gov/feed/",
+      "enabled": true,
+      "kind": "rss",
+      "description": "Space science, missions and discoveries.",
+      "terms": "NASA media is generally reusable subject to NASA media guidelines, trademark restrictions and third-party rights. Verify the rights for each item.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "nasa.gov"
+      ]
+    },
+    {
+      "id": "bbc-technology",
+      "name": "BBC News · Technology",
+      "category": "science",
+      "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+      "enabled": true,
+      "kind": "rss",
+      "description": "Technology and digital culture reporting.",
+      "terms": "BBC feed terms may restrict commercial use. Obtain permission where required before public commercial reuse.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "feeds.bbci.co.uk"
+      ]
+    },
+    {
+      "id": "bbc-sport-cricket",
+      "name": "BBC Sport · Cricket",
+      "category": "sports",
+      "url": "https://feeds.bbci.co.uk/sport/cricket/rss.xml",
+      "enabled": true,
+      "kind": "rss",
+      "description": "Cricket news and analysis.",
+      "terms": "BBC feed terms may restrict commercial use. Obtain permission where required before public commercial reuse.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "feeds.bbci.co.uk"
+      ]
+    },
+    {
+      "id": "bbc-sport",
+      "name": "BBC Sport",
+      "category": "sports",
+      "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+      "enabled": true,
+      "kind": "rss",
+      "description": "Multi-sport headlines.",
+      "terms": "BBC feed terms may restrict commercial use. Obtain permission where required before public commercial reuse.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "feeds.bbci.co.uk"
+      ]
+    },
+    {
+      "id": "history-today",
+      "name": "History Today",
+      "category": "history",
+      "url": "https://www.historytoday.com/feed/rss.xml",
+      "enabled": true,
+      "kind": "rss",
+      "description": "Historical essays and book reviews.",
+      "terms": "Use feed metadata and permitted summaries only. Credit and link to History Today; review the publisher's current terms before commercial use.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "historytoday.com"
+      ]
+    },
+    {
+      "id": "smithsonian-history",
+      "name": "Smithsonian Magazine · History",
+      "category": "history",
+      "url": "https://www.smithsonianmag.com/rss/history/",
+      "enabled": true,
+      "kind": "rss",
+      "description": "History reporting, archaeology and discoveries.",
+      "terms": "Credit and link to Smithsonian Magazine. Review terms and image licensing before public or commercial reuse.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "smithsonianmag.com"
+      ]
+    },
+    {
+      "id": "world-history-encyclopedia",
+      "name": "World History Encyclopedia",
+      "category": "history",
+      "url": "https://www.worldhistory.org/rss/",
+      "enabled": true,
+      "kind": "rss",
+      "description": "History articles and educational resources.",
+      "terms": "Review World History Encyclopedia's content and image licensing; use only the feed metadata permitted by its terms and link to the original.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "worldhistory.org"
+      ]
+    },
+    {
+      "id": "archaeology-magazine",
+      "name": "Archaeology Magazine",
+      "category": "history",
+      "url": "https://archaeology.org/feed/",
+      "enabled": true,
+      "kind": "rss",
+      "description": "Archaeological discoveries and research reporting.",
+      "terms": "Credit and link to Archaeology Magazine. Verify current syndication and image-use permissions before monetisation.",
+      "allowFullTextFetch": false,
+      "allowedArticleHosts": [
+        "archaeology.org"
+      ]
+    }
+  ],
+  "gdelt": {
+    "enabled": true,
+    "endpoint": "https://api.gdeltproject.org/api/v2/doc/doc",
+    "timespan": "3d",
+    "maxrecords": 20,
+    "queries": {
+      "world": "(world OR global OR international) sourcelang:English",
+      "india": "India sourcelang:English",
+      "science": "(science OR research OR space OR climate OR technology) sourcelang:English",
+      "sports": "(cricket OR football OR tennis OR badminton OR athletics OR Olympics OR sport) sourcelang:English",
+      "discovery": "(discovery OR archaeology OR space OR invention OR research) sourcelang:English",
+      "all": "(India OR world OR science OR cricket OR sports OR discovery) sourcelang:English"
+    }
+  }
+}

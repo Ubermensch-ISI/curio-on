@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff9ec">
+  <meta name="description" content="Curio turns open knowledge, research and news into a full-screen stream of things worth knowing.">
+  <meta property="og:title" content="Curio — Keep the scroll. Change what you learn.">
+  <meta property="og:description" content="A bright, full-screen learning and discovery feed.">
+  <title>Curio — Keep the scroll. Change what you learn.</title>
+  <link rel="preconnect" href="https://en.wikipedia.org">
+  <link rel="preconnect" href="https://api.gdeltproject.org">
+  <link rel="preconnect" href="https://daily.jstor.org">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/reels.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Curio home">
+        <span class="brand-mark">c</span>
+        <span class="brand-word">curio<span class="brand-dot">.</span></span>
+      </a>
+      <p class="brand-promise">Keep the scroll. <strong>Change what you learn.</strong></p>
+      <div class="header-actions">
+        <span class="system-status" id="systemStatus"><span class="status-dot"></span><span id="statusText">Connecting to sources</span></span>
+        <button class="icon-button" id="searchOpen" type="button" aria-label="Search Wikipedia topics" title="Explore a topic">⌕</button>
+        <button class="icon-button saved-shortcut" id="savedToggle" type="button" aria-label="Show saved reels" title="Saved reels">♡</button>
+      </div>
+    </header>
+
+    <nav class="topic-nav" aria-label="Choose a feed">
+      <div class="topic-nav-inner" id="topicNav">
+        <button class="topic-tab is-active" data-category="all" type="button">For you <span>✦</span></button>
+        <button class="topic-tab" data-category="history" type="button">History</button>
+        <button class="topic-tab" data-category="science" type="button">Science</button>
+        <button class="topic-tab" data-category="world" type="button">World</button>
+        <button class="topic-tab" data-category="india" type="button">India</button>
+        <button class="topic-tab" data-category="sports" type="button">Sports</button>
+        <button class="topic-tab" data-category="discovery" type="button">Discovery</button>
+      </div>
+      <button class="refresh-button" id="refreshFeed" type="button" title="Refresh feed"><span>↻</span><span class="refresh-label">Freshen up</span></button>
+    </nav>
+
+    <main class="feed-stage">
+      <div class="reel-feed" id="reelFeed" tabindex="0" aria-label="Full-screen learning reels" aria-live="polite">
+        <section class="loading-state" id="loadingState">
+          <div class="loader-orbit"><span></span><span></span><span></span></div>
+          <p class="loading-kicker">A little curiosity goes a long way</p>
+          <h1>Gathering things<br>worth knowing<span>.</span></h1>
+          <p class="loading-copy">Finding history, discoveries and fresh stories.</p>
+        </section>
+      </div>
+      <div class="feed-progress" aria-hidden="true"><span id="progressFill"></span></div>
+      <div class="feed-controls">
+        <span class="feed-count" id="feedCount">— / —</span>
+        <span class="scroll-hint"><span class="scroll-arrow">↓</span> Scroll for the next idea</span>
+        <button class="next-button" id="nextReel" type="button">Next idea <span>↓</span></button>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>Small lessons. Big rabbit holes.</span>
+      <span class="footer-right"><span id="aiStatus">Source summaries</span><span class="footer-separator">·</span><button id="aboutOpen" type="button">About Curio</button></span>
+    </footer>
+  </div>
+
+  <dialog class="modal" id="readModal" aria-labelledby="readModalTitle">
+    <div class="modal-topline"><span class="modal-eyebrow">GO A LITTLE DEEPER</span><button class="modal-close" data-close="readModal" aria-label="Close">×</button></div>
+    <h2 id="readModalTitle">Read more</h2>
+    <p class="modal-source" id="readModalSource"></p>
+    <p class="modal-gist" id="readModalGist"></p>
+    <div class="modal-takeaways" id="readModalTakeaways"></div>
+    <div class="modal-footer"><span id="readModalLicence"></span><a class="source-link" id="readModalLink" href="#" target="_blank" rel="noopener noreferrer">Open original source ↗</a></div>
+  </dialog>
+
+  <dialog class="modal search-modal" id="searchModal" aria-labelledby="searchTitle">
+    <div class="modal-topline"><span class="modal-eyebrow">FOLLOW YOUR CURIOSITY</span><button class="modal-close" data-close="searchModal" aria-label="Close">×</button></div>
+    <h2 id="searchTitle">What are you curious about?</h2>
+    <form id="wikiSearchForm" class="search-form">
+      <label class="sr-only" for="wikiQuery">Search Wikipedia</label>
+      <input id="wikiQuery" type="search" placeholder="Try: forgotten cities, black holes, empires…" minlength="2" autocomplete="off">
+      <button type="submit">Explore <span>↗</span></button>
+    </form>
+    <p class="search-note">Searches open knowledge from Wikipedia. Choose a result to turn it into a learning reel.</p>
+    <div id="wikiSearchResults" class="wiki-search-results"></div>
+  </dialog>
+
+  <dialog class="modal about-modal" id="aboutModal" aria-labelledby="aboutTitle">
+    <div class="modal-topline"><span class="modal-eyebrow">THE IDEA</span><button class="modal-close" data-close="aboutModal" aria-label="Close">×</button></div>
+    <h2 id="aboutTitle">Keep the scroll.<br><span>Change what it feeds.</span></h2>
+    <p>Curio is a full-screen stream of short lessons, discoveries and current stories. One idea fills the screen; one swipe takes you to the next.</p>
+    <div class="about-grid"><div><b>01</b><span>Open knowledge</span><small>Wikipedia and a curated knowledge base.</small></div><div><b>02</b><span>Fresh sources</span><small>RSS feeds and GDELT news discovery.</small></div><div><b>03</b><span>AI assisted</span><small>Optional source-grounded summaries.</small></div></div>
+    <p class="about-footnote">Curio links to original publishers. News headlines and short previews are not a substitute for the original reporting. Publisher terms and licences apply.</p>
+  </dialog>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
