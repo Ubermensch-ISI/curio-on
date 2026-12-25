@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff9ec">
+  <meta name="description" content="How Curio handles account information, bookmarks and viewed reels.">
+  <title>Privacy · Curio</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <main class="privacy-page">
+    <a class="brand" href="/" aria-label="Curio home">
+      <span class="brand-mark">c</span>
+      <span class="brand-word">curio<span class="brand-dot">.</span></span>
+    </a>
+    <article class="privacy-copy">
+      <p class="loading-kicker">A clear look at your data</p>
+      <h1>Privacy at Curio.</h1>
+      <p>Last updated: December 25, 2026</p>
+
+      <h2>Information in your account</h2>
+      <p>If you sign in, Firebase Authentication processes your email address and sign-in provider. Curio stores the bookmarks you choose in a private Firestore path for your account so they can sync between your devices. Firestore rules restrict each account to its own bookmarks.</p>
+
+      <h2>Information stored on your device</h2>
+      <p>Curio uses browser local storage for saved reels when you are signed out, viewed-reel IDs, and stable reel numbers. This data stays in that browser unless you clear its site storage. Signing in merges your existing local bookmarks into your account.</p>
+
+      <h2>Feed and learning content</h2>
+      <p>Feed requests retrieve public RSS and GDELT metadata and open-knowledge pages. The scheduled knowledge workflow sends public Wikipedia extracts—not account details, bookmarks, or other user-submitted information—to the configured Hugging Face inference provider to produce a draft learning card. Generated cards retain a link and attribution to the source. Archived reports contain permitted feed metadata and source previews, not full publisher articles.</p>
+
+      <h2>Service providers and choices</h2>
+      <p>Firebase/Google provides account and bookmark services; GitHub Actions runs scheduled content jobs; and Hugging Face and its selected inference provider process public source text for generated cards. This version does not include in-app advertising or analytics. You can use Curio without signing in.</p>
+      <p>To remove cloud bookmarks or request account-data deletion, contact the site operator. Local data can be removed by clearing Curio's browser storage. Publisher archives are public source metadata and may remain in repository history.</p>
+      <a class="privacy-contact" id="privacyContact" hidden>Contact the Curio site operator</a>
+      <p id="privacyContactNote" class="about-footnote"></p>
+      <p>This notice describes the current app implementation and is not legal advice. The site operator should review it for the laws and contact details that apply before public launch.</p>
+    </article>
+  </main>
+  <script type="module">
+    import { supportEmail } from '/js/firebase-config.js';
+    const email = String(supportEmail || '');
+    const contact = document.querySelector('#privacyContact');
+    const note = document.querySelector('#privacyContactNote');
+    if (email && !email.startsWith('PASTE_') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      contact.href = `mailto:${email}`;
+      contact.hidden = false;
+    } else {
+      note.textContent = 'Configure supportEmail in public/js/firebase-config.js before enabling public account sign-in.';
+    }
+  </script>
+</body>
+</html>

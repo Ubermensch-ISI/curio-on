@@ -15,6 +15,12 @@ function writeAll(items) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 250))); } catch { /* private mode or quota: bookmarks remain session-only */ }
 }
 export function getSavedItems() { return readAll(); }
+export function mergeSavedItems(items) {
+  const merged = new Map([...readAll(), ...items].filter((item) => item?.id).map((item) => [item.id, item]));
+  const result = [...merged.values()].slice(0, 250);
+  writeAll(result);
+  return result;
+}
 export function isSaved(id) { return readAll().some((item) => item.id === id); }
 export function toggleSaved(item) {
   const current = readAll();

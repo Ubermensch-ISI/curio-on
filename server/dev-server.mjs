@@ -22,7 +22,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     try {
-      const result = await handleFeedRequest(url);
+      const result = await handleFeedRequest(url, req.headers);
       res.writeHead(result.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(result.body));
     } catch (error) {

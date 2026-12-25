@@ -1,5 +1,6 @@
 import { fetchFeed, fetchHealth, searchWikipedia, fetchWikipediaReel } from './api.js';
-import { getSavedItems, getSeenReelIds, markReelSeen, markReelsUnseen, toggleSaved } from './storage.js';
+import { getSavedItems, getSeenReelIds, markReelSeen, markReelsUnseen, mergeSavedItems, toggleSaved } from './storage.js';
+import { createEmailAccount, deleteCloudBookmark, initializeAccount, saveCloudBookmark, sendPasswordReset, signInWithEmail, signInWithGoogle, signOutAccount } from './account.js';
 import { escapeHtml, renderReel, updateSavedButtons } from './render.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -15,12 +16,14 @@ const state = {
   loading: false,
   activeIndex: 0,
   aiEnabled: false,
+  accountUser: null,
   seenIds: new Set(getSeenReelIds())
 };
 
 const readModal = $('#readModal');
 const searchModal = $('#searchModal');
 const aboutModal = $('#aboutModal');
+const accountModal = $('#accountModal');
 const readModalLink = $('#readModalLink');
 const toastElement = document.createElement('div');
 toastElement.className = 'toast';
@@ -65,7 +68,9 @@ async function checkHealth() {
     const health = await fetchHealth();
     state.aiEnabled = health.aiEnabled;
     setStatus(true, `${health.sourcesConfigured} source groups connected`);
-    $('#aiStatus').textContent = health.aiEnabled ? 'AI summaries · on' : 'AI summaries · source fallback';
+    $('#aiStatus').textContent = health.aiEnabled
+      ? 'AI summaries · on'
+      : health.knowledgeBaseItems > 12 ? 'AI knowledge cards · scheduled' : 'AI summaries · source fallback';
   } catch {
     setStatus(false, 'Live sources unavailable');
     $('#aiStatus').textContent = 'Using available source fallbacks';
@@ -276,7 +281,17 @@ feedElement.addEventListener('click', async (event) => {
   if (action === 'save') {
     const saved = toggleSaved(item);
     updateSavedButtons(feedElement);
-    toast(saved ? 'Saved to your curiosity shelf.' : 'Removed from saved reels.');
+    if (state.accountUser) {
+      try {
+        if (saved) await saveCloudBookmark(item);
+        else await deleteCloudBookmark(item.id);
+        toast(saved ? 'Saved and synced to your account.' : 'Removed from saved reels.');
+      } catch {
+        toast(saved ? 'Saved on this device; account sync failed.' : 'Removed here; account sync failed.');
+      }
+    } else {
+      toast(saved ? 'Saved to your curiosity shelf.' : 'Removed from saved reels.');
+    }
     if (state.savedMode && !saved) {
       state.items = state.items.filter((savedItem) => savedItem.id !== item.id);
       actionButton.closest('.reel')?.remove();
@@ -307,6 +322,98 @@ $('#topicNav').addEventListener('click', (event) => {
 });
 $('#savedToggle').addEventListener('click', () => state.savedMode ? loadCategory('all') : loadSaved());
 $('#refreshFeed').addEventListener('click', () => loadCategory(state.category === 'saved' ? 'all' : state.category, true));
+
+function showAccountMessage(message = '') {
+  $('#accountMessage').textContent = message;
+}
+
+function setAccountControlsEnabled(enabled) {
+  $('#accountSignedOut').querySelectorAll('input, button').forEach((control) => { control.disabled = !enabled; });
+  $('#accountSetupNote').hidden = enabled;
+}
+
+function setAccountUser(user) {
+  state.accountUser = user;
+  const signedIn = Boolean(user);
+  $('#accountToggle').textContent = signedIn ? 'Account' : 'Sign in';
+  $('#accountToggle').setAttribute('aria-label', signedIn ? `Account: ${user.email || 'signed in'}` : 'Sign in');
+  $('#accountSignedOut').hidden = signedIn;
+  $('#accountSignedIn').hidden = !signedIn;
+  $('#accountUserEmail').textContent = user?.email || 'Signed in with Google';
+}
+
+$('#accountToggle').addEventListener('click', () => {
+  showAccountMessage('');
+  openDialog(accountModal);
+});
+
+$('#accountModeToggle').addEventListener('click', () => {
+  const registering = $('#accountForm').dataset.mode !== 'register';
+  $('#accountForm').dataset.mode = registering ? 'register' : 'signin';
+  $('#accountSubmit').textContent = registering ? 'Create account' : 'Sign in with email';
+  $('#accountPassword').autocomplete = registering ? 'new-password' : 'current-password';
+  $('#accountModeToggle').textContent = registering ? 'I already have an account' : 'Create a new account';
+  showAccountMessage('');
+});
+
+$('#passwordReset').addEventListener('click', async () => {
+  const email = $('#accountEmail').value.trim();
+  if (!email) {
+    showAccountMessage('Enter your email address first.');
+    $('#accountEmail').focus();
+    return;
+  }
+  try {
+    await sendPasswordReset(email);
+    showAccountMessage('If an account exists for that address, Firebase will send a password reset email.');
+  } catch (error) {
+    showAccountMessage(error.message || 'Could not send a password reset email.');
+  }
+});
+
+$('#accountForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = $('#accountEmail').value.trim();
+  const password = $('#accountPassword').value;
+  const submit = $('#accountSubmit');
+  submit.disabled = true;
+  showAccountMessage('');
+  try {
+    if ($('#accountForm').dataset.mode === 'register') await createEmailAccount(email, password);
+    else await signInWithEmail(email, password);
+    closeDialog(accountModal);
+  } catch (error) {
+    showAccountMessage(error.message || 'Could not sign in. Please try again.');
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+$('#googleSignIn').addEventListener('click', async () => {
+  const button = $('#googleSignIn');
+  button.disabled = true;
+  showAccountMessage('');
+  try {
+    await signInWithGoogle();
+    closeDialog(accountModal);
+  } catch (error) {
+    showAccountMessage(error.message || 'Google sign-in failed. Please try again.');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('#accountSignOut').addEventListener('click', async () => {
+  try {
+    await signOutAccount();
+    showAccountMessage('Signed out. Your saved reels remain on this device.');
+  } catch (error) {
+    showAccountMessage(error.message || 'Could not sign out. Please try again.');
+  }
+});
+
+$('#accountSetupNote').textContent = 'Connecting to Firebase…';
+setAccountControlsEnabled(false);
 
 $('#searchOpen').addEventListener('click', () => {
   $('#wikiQuery').value = '';
@@ -358,12 +465,33 @@ $('#wikiSearchResults').addEventListener('click', async (event) => {
 
 $$('[data-close]').forEach((button) => button.addEventListener('click', () => closeDialog(document.getElementById(button.dataset.close))));
 $('#aboutOpen').addEventListener('click', () => openDialog(aboutModal));
-[readModal, searchModal, aboutModal].forEach((dialog) => dialog.addEventListener('click', (event) => {
+[readModal, searchModal, aboutModal, accountModal].forEach((dialog) => dialog.addEventListener('click', (event) => {
   if (event.target === dialog) closeDialog(dialog);
 }));
 
 const toastStyle = document.createElement('style');
 toastStyle.textContent = `.toast{position:fixed;z-index:1000;left:50%;bottom:48px;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#182333;color:#fff;padding:11px 16px;border-radius:99px;font-size:11px;font-weight:750;box-shadow:0 10px 30px rgba(24,35,51,.2);transition:opacity .18s ease,transform .18s ease;max-width:calc(100vw - 30px);text-align:center}.toast.is-visible{opacity:1;transform:translate(-50%,0)}.icon-button.is-saved-mode{background:#ffe36e;color:#d34f40}`;
 document.head.append(toastStyle);
+
+initializeAccount(({ user, bookmarks, error }) => {
+  setAccountUser(user);
+  if (user && bookmarks.length) {
+    mergeSavedItems(bookmarks);
+    updateSavedButtons(feedElement);
+  }
+  if (error) toast(error);
+}).then((result) => {
+  if (!result.configured) {
+    $('#accountSetupNote').textContent = 'Set up Firebase using the project instructions to enable account sign-in.';
+  } else if (result.error) {
+    $('#accountSetupNote').textContent = 'Firebase did not initialize. Check the setup and network connection.';
+    showAccountMessage(result.error);
+  } else {
+    setAccountControlsEnabled(true);
+  }
+}).catch((error) => {
+  $('#accountSetupNote').textContent = 'Firebase did not initialize. Check the setup and network connection.';
+  showAccountMessage(`Firebase initialization failed: ${error.message}`);
+});
 
 await Promise.all([checkHealth(), loadCategory('all')]);

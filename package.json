@@ -9,6 +9,6 @@
   },
   "scripts": {
     "dev": "node server/dev-server.mjs",
-    "check": "node --check server/feed-engine.mjs && node --check server/dev-server.mjs && node --check api/feed.mjs && node --check netlify/functions/feed.cjs && node --check public/js/app.js && node --check public/js/api.js && node --check public/js/render.js && node --check public/js/storage.js"
+    "check": "node --check server/feed-engine.mjs && node --check server/dev-server.mjs && node --check api/feed.mjs && node --check netlify/functions/feed.cjs && node --check public/js/app.js && node --check public/js/api.js && node --check public/js/render.js && node --check public/js/storage.js && node --check public/js/account.js && node --check scripts/archive-reports.mjs && node --check scripts/generate-knowledge.mjs"
   }
 }

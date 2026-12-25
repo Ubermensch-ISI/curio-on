@@ -10,6 +10,7 @@
   <title>Curio — Keep the scroll. Change what you learn.</title>
   <link rel="preconnect" href="https://en.wikipedia.org">
   <link rel="preconnect" href="https://api.gdeltproject.org">
+  <link rel="preconnect" href="https://www.gstatic.com">
   <link rel="preconnect" href="https://daily.jstor.org">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/app.css">
@@ -27,6 +28,7 @@
       <div class="header-actions">
         <span class="system-status" id="systemStatus"><span class="status-dot"></span><span id="statusText">Connecting to sources</span></span>
         <button class="icon-button" id="searchOpen" type="button" aria-label="Search Wikipedia topics" title="Explore a topic">⌕</button>
+        <button class="account-button" id="accountToggle" type="button">Sign in</button>
         <button class="icon-button saved-shortcut" id="savedToggle" type="button" aria-label="Show saved reels" title="Saved reels">♡</button>
       </div>
     </header>
@@ -61,9 +63,34 @@
 
     <footer class="site-footer">
       <span>Small lessons. Big rabbit holes.</span>
-      <span class="footer-right"><span id="aiStatus">Source summaries</span><span class="footer-separator">·</span><button id="aboutOpen" type="button">About Curio</button></span>
+      <span class="footer-right"><span id="aiStatus">Source summaries</span><span class="footer-separator">·</span><a href="/privacy.html">Privacy</a><button id="aboutOpen" type="button">About Curio</button></span>
     </footer>
   </div>
+
+  <dialog class="modal account-modal" id="accountModal" aria-labelledby="accountTitle">
+    <div class="modal-topline"><span class="modal-eyebrow">YOUR CURIOSITY, SAVED</span><button class="modal-close" data-close="accountModal" aria-label="Close">×</button></div>
+    <h2 id="accountTitle">Your Curio account</h2>
+    <p class="account-description">Sign in to sync your saved reels across devices.</p>
+    <p class="account-message" id="accountMessage" role="status" aria-live="polite"></p>
+    <section id="accountSignedOut">
+      <form class="account-form" id="accountForm">
+        <label for="accountEmail">Email</label>
+        <input id="accountEmail" type="email" autocomplete="email" required>
+        <label for="accountPassword">Password</label>
+        <input id="accountPassword" type="password" minlength="8" autocomplete="current-password" required>
+        <button class="account-submit" id="accountSubmit" type="submit">Sign in with email</button>
+      </form>
+      <button class="account-mode" id="passwordReset" type="button">Send password reset email</button>
+      <button class="account-google" id="googleSignIn" type="button">Continue with Google</button>
+      <button class="account-mode" id="accountModeToggle" type="button">Create a new account</button>
+      <p class="account-setup-note" id="accountSetupNote" hidden>Set up Firebase using the project instructions to enable account sign-in.</p>
+    </section>
+    <section id="accountSignedIn" hidden>
+      <p class="account-user" id="accountUserEmail"></p>
+      <p class="account-description">Your bookmarks sync to your private Firebase account.</p>
+      <button class="account-submit" id="accountSignOut" type="button">Sign out</button>
+    </section>
+  </dialog>
 
   <dialog class="modal" id="readModal" aria-labelledby="readModalTitle">
     <div class="modal-topline"><span class="modal-eyebrow">GO A LITTLE DEEPER</span><button class="modal-close" data-close="readModal" aria-label="Close">×</button></div>

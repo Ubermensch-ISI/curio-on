@@ -6,3 +6,5 @@ node_modules/
 .vercel/
 .DS_Store
 *.log
+data/*.json.tmp
+knowledge-base/*.json.tmp

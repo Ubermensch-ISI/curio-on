@@ -84,9 +84,9 @@ No build command is necessary for the frontend. The CommonJS Netlify adapter dyn
 
 Both deployment targets use the same shared backend implementation in `server/feed-engine.mjs`. The engine avoids top-level await so Netlify can bundle its CommonJS function adapter reliably.
 
-## 5. Configure AI summaries
+## 5. Optional live AI summaries
 
-Curio can use an OpenAI-compatible Chat Completions endpoint to turn article source material into the fields used by each reel:
+The server can optionally use an OpenAI-compatible Chat Completions endpoint to turn article source material into the fields used by a reel. This is separate from the no-required-paid-key scheduled knowledge-card workflow documented in [`docs/BACKEND-SETUP.md`](docs/BACKEND-SETUP.md):
 
 - `title`
 - `hook` — a factual curiosity opener
@@ -147,21 +147,21 @@ The For You feed balances its category and publisher sources so a burst of recen
 - Full-viewport vertical reels with CSS scroll snapping, touch swipes, mouse wheel and keyboard controls.
 - For You, History, Science, World, India, Sports and Discovery feeds.
 - Wikipedia topic search; selecting a result generates a reel on demand.
-- AI-assisted title, hook, gist and takeaway fields when configured.
+- AI-assisted title, hook, gist and takeaway fields when configured, plus scheduled source-grounded learning cards.
 - Publisher attribution and source links in every reel.
-- Save/bookmark in browser local storage; no login or Firebase required.
+- Save/bookmark in browser local storage when signed out; optionally sync account bookmarks with Firebase.
 - Viewed reels are remembered across all sections and skipped on later feed loads; reel numbers are stable across sections. Clear browser storage to replay them.
 - For You draws from every topic feed, includes a month of indexed news, refreshes the sources when its current batch is exhausted, then cycles through older available items instead of showing an all-caught-up state.
 - Graceful fallback if a feed or AI provider is unavailable.
 - No article-page scraping, no paywall bypass and no automatic reproduction of full third-party articles.
 
-There is no shared user database or cross-device synchronisation in this starter release. Firebase is not required for public content aggregation. Add Firebase Authentication + Firestore later if you want user accounts, synced bookmarks, reading history or personalised recommendations.
+Firebase is optional for public feed aggregation. Configure Firebase Authentication + Firestore to enable sign-in and cross-device bookmark sync.
 
 ## 10. Before launch
 
 - Review all publisher terms for your intended use and switch off any feed that does not permit it.
 - Set `CURIO_CONTACT_EMAIL` to a real contact email and `CURIO_SITE_NAME` to your production brand before launch; the server uses these in its outbound `User-Agent`.
-- Add a privacy policy and terms page before collecting analytics, accounts or personal data.
+- Review and update `public/privacy.html` for the site operator and applicable laws before enabling accounts; add terms before monetization.
 - Add rate limiting to the API if you expect significant public traffic; the current cache is process-local and serverless instances may not share it.
 - Monitor AI spend and adjust `CURIO_MAX_AI_SOURCE_CHARS`, model, cache TTL and page size.
 - Add error monitoring and a durable shared cache (e.g. Redis/Upstash) when traffic grows.
@@ -172,3 +172,7 @@ There is no shared user database or cross-device synchronisation in this starter
 - `GET /api/feed?action=health` — reports source count, knowledge-base size and AI-key availability (never returns the key).
 - `GET /api/feed?action=wiki-search&q=nalanda` — searches Wikipedia.
 - `GET /api/feed?action=wiki-one&title=Nalanda%20mahavihara` — builds a single Wikipedia reel.
+
+## Backend services
+
+For Firebase sign-in, synced bookmarks, scheduled report archiving, and source-grounded AI knowledge cards, follow [`docs/BACKEND-SETUP.md`](docs/BACKEND-SETUP.md). The scheduled archive and knowledge workflows use GitHub Actions; Firebase Cloud Functions and paid AI keys are not required.

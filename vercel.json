@@ -3,7 +3,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/feed.mjs": {
-      "includeFiles": "{knowledge-base/**,config/**}",
+      "includeFiles": "{knowledge-base/**,config/**,data/**}",
       "maxDuration": 60
     }
   },

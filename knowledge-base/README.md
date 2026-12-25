@@ -21,6 +21,10 @@ Edit `history.json` and add an object to `items`:
 
 The backend fetches the current article using Wikimedia's REST API, extracts readable text, and (when configured) asks the AI provider to return the reel fields. The seed gist and hook are fallbacks, not substitutes for source attribution.
 
+## Scheduled source-grounded cards
+
+`generated.json` is maintained by the `Generate open-knowledge cards` GitHub Actions workflow. Each run selects a new Wikipedia page from a rotating topic, sends only its extract to the configured open model, and stores the source link, revision, licence note and formatted card fields. Review generated cards for accuracy before commercial reuse. Do not add API tokens to these JSON files.
+
 ## Add other subjects
 
 Add another JSON file (for example `science.json`) and extend the `KNOWLEDGE_BASES` map in `server/feed-engine.mjs`. Keep one subject per file. Do not put API keys or private data here.

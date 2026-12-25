@@ -17,6 +17,7 @@ function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }
 function sourceModeLabel(item) {
+  if (item.sourceType === 'ai-knowledge') return 'AI-designed learning card';
   if (item.aiGenerated) return 'AI-assisted · source checked';
   if (item.summaryMode === 'headline-only') return 'Headline preview';
   if (item.sourceType?.startsWith('wikipedia')) return 'Open knowledge';

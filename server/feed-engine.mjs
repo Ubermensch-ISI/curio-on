@@ -1,6 +1,9 @@
 import knowledgeBase from '../knowledge-base/history.json' with { type: 'json' };
+import archivedReports from '../data/report-archive.json' with { type: 'json' };
+import generatedKnowledge from '../knowledge-base/generated.json' with { type: 'json' };
 import feedConfig from '../config/feeds.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
+import { timingSafeEqual } from 'node:crypto';
 
 // Load a local .env without a dependency. Hosting providers should use their Environment Variables UI.
 try {
@@ -513,10 +516,10 @@ function getCategories(category) {
   return [category];
 }
 
-async function buildItems(category, offset, limit) {
+async function buildItems(category, offset, limit, { includeStored = true, includeKnowledge = true } = {}) {
   const categories = getCategories(category);
   const hasCategoryKnowledge = Boolean(KNOWLEDGE_BASES[category]);
-  const needWiki = hasCategoryKnowledge || category === 'all' || category === 'discovery';
+  const needWiki = includeKnowledge && (hasCategoryKnowledge || category === 'all' || category === 'discovery');
   const wikiCategory = category === 'all' ? 'history' : (hasCategoryKnowledge ? category : 'history');
   const wikiCount = KNOWLEDGE_BASES[wikiCategory]?.items.length || 0;
   const wikiLimit = needWiki
@@ -530,7 +533,15 @@ async function buildItems(category, offset, limit) {
     tasks.push(fetchWikiBatch(wikiOffset, fetchLimit, wikiCategory));
   }
   const results = await Promise.allSettled(tasks);
-  const items = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
+  const liveItems = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
+  const archiveCategories = new Set(category === 'all' ? [...categories, 'all'] : categories);
+  const archiveItems = includeStored ? (archivedReports.items || []).filter((item) => archiveCategories.has(item.category)) : [];
+  const generatedItems = includeStored ? (generatedKnowledge.items || []).filter((item) => archiveCategories.has(item.category)) : [];
+  const items = [
+    ...liveItems,
+    ...archiveItems.map((item) => ({ ...item, _sort: item.publishedAt ? new Date(item.publishedAt).getTime() : 0 })),
+    ...generatedItems.map((item) => ({ ...item, _sort: item.publishedAt ? new Date(item.publishedAt).getTime() : 0 }))
+  ];
   let merged = deduplicate(items);
   if (category === 'history') {
     const wiki = merged.filter((item) => item.sourceType?.startsWith('wikipedia'))
@@ -563,13 +574,27 @@ function publicItem(item) {
   return safe;
 }
 
-export async function handleFeedRequest(url) {
-  if (url.searchParams.get('fresh') === '1') cache.clear();
+function validArchiveToken(headers) {
+  const expected = process.env.CURIO_ARCHIVE_TOKEN || '';
+  const authorization = headers.get?.('authorization') || headers.authorization || headers.Authorization || '';
+  const supplied = authorization.replace(/^Bearer\s+/i, '');
+  if (!expected || !supplied) return false;
+  const expectedBuffer = Buffer.from(expected);
+  const suppliedBuffer = Buffer.from(supplied);
+  return expectedBuffer.length === suppliedBuffer.length && timingSafeEqual(expectedBuffer, suppliedBuffer);
+}
+
+export async function handleFeedRequest(url, headers = new Headers()) {
   const categoryParam = (url.searchParams.get('category') || 'all').toLowerCase();
   const category = CATEGORIES.includes(categoryParam) ? categoryParam : 'all';
-  const offset = Math.max(0, Math.min(500, Number.parseInt(url.searchParams.get('offset') || '0', 10) || 0));
+  const offset = Math.max(0, Math.min(5000, Number.parseInt(url.searchParams.get('offset') || '0', 10) || 0));
   const limit = Math.max(1, Math.min(16, Number.parseInt(url.searchParams.get('limit') || '8', 10) || 8));
   const action = url.searchParams.get('action') || '';
+
+  if (action === 'archive-snapshot' && !validArchiveToken(headers)) {
+    return { status: 401, body: { error: 'Unauthorized.' } };
+  }
+  if (url.searchParams.get('fresh') === '1') cache.clear();
 
   if (action === 'health') {
     return {
@@ -579,7 +604,7 @@ export async function handleFeedRequest(url) {
         aiEnabled: Boolean(process.env.OPENAI_API_KEY) && String(process.env.AI_SUMMARIES_ENABLED ?? 'true').toLowerCase() !== 'false',
         categories: CATEGORIES,
         sourcesConfigured: new Set(feedConfig.feeds.filter((feed) => feed.enabled).map((feed) => feed.id)).size + (feedConfig.gdelt.enabled ? 1 : 0),
-        knowledgeBaseItems: Object.values(KNOWLEDGE_BASES).reduce((count, base) => count + base.items.length, 0),
+        knowledgeBaseItems: Object.values(KNOWLEDGE_BASES).reduce((count, base) => count + base.items.length, 0) + (generatedKnowledge.items || []).length,
         generatedAt: new Date().toISOString()
       }
     };
@@ -610,6 +635,17 @@ export async function handleFeedRequest(url) {
     } catch (error) {
       return { status: 502, body: { error: `Could not load the Wikipedia page: ${error.message}` } };
     }
+  }
+
+  if (action === 'archive-snapshot') {
+    const snapshot = await buildItems('all', 0, 16, { includeStored: false, includeKnowledge: false });
+    return {
+      status: 200,
+      body: {
+        items: snapshot.filter((item) => item.sourceType === 'rss' || item.sourceType === 'gdelt').map(publicItem),
+        generatedAt: new Date().toISOString()
+      }
+    };
   }
 
   const cacheKey = `feed:${category}:${offset}:${limit}`;

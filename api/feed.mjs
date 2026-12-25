@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   }
   try {
     const url = new URL(req.url, `https://${req.headers.host || 'localhost'}`);
-    const result = await handleFeedRequest(url);
+    const result = await handleFeedRequest(url, req.headers);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
     res.status(result.status).json(result.body);

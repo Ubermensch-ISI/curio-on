@@ -24,7 +24,7 @@ exports.handler = async function handler(event) {
     const url = new URL(
       event.rawUrl || `https://${event.headers?.host || 'localhost'}${event.path || '/api/feed'}`
     );
-    const result = await handleFeedRequest(url);
+    const result = await handleFeedRequest(url, event.headers);
 
     return {
       statusCode: result.status,

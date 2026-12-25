@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/bookmarks/{bookmarkId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.id is string
+        && request.resource.data.item is map
+        && request.resource.data.item.id == request.resource.data.id
+        && request.resource.data.item.keys().hasAll(['title', 'sourceUrl', 'category'])
+        && request.resource.data.item.sourceUrl.matches('https?://.*');
+    }
+  }
+}
