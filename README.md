@@ -4,6 +4,8 @@ Curio is a mobile-first, vertical reels-style reader. One lesson occupies the fe
 
 This is a deployable starter product with a frontend and serverless backend. It is not a single-file demo.
 
+**Quick backend setup:** [Firebase login, report archive, and AI cards](docs/BACKEND-SETUP.md).
+
 ## 1. Project structure
 
 ```text
