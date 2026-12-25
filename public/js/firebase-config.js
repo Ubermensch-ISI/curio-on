@@ -1,4 +1,4 @@
-export const supportEmail = 'PASTE_CONTACT_EMAIL';
+export const supportEmail = 'soumyajitroy25356@gmail.com';
 
 export default {
   apiKey: "AIzaSyA976z4e0HVl7mGIg-I50ahnUe8mLEnrGw",
