@@ -1,5 +1,5 @@
 import { fetchFeed, fetchHealth, searchWikipedia, fetchWikipediaReel } from './api.js';
-import { getSavedItems, toggleSaved } from './storage.js';
+import { getSavedItems, getSeenReelIds, markReelSeen, toggleSaved } from './storage.js';
 import { escapeHtml, renderReel, updateSavedButtons } from './render.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -14,7 +14,8 @@ const state = {
   hasMore: true,
   loading: false,
   activeIndex: 0,
-  aiEnabled: false
+  aiEnabled: false,
+  seenIds: new Set(getSeenReelIds())
 };
 
 const readModal = $('#readModal');
@@ -88,6 +89,12 @@ function showEmptySaved() {
   $('#progressFill').style.width = '0%';
 }
 
+function showCaughtUp() {
+  feedElement.innerHTML = `<section class="empty-state"><p class="empty-kicker">A feed without repeats</p><h1>You're all caught<br>up<span>.</span></h1><p>You've seen all the available reels in this feed. Check again later for new stories.</p><button type="button" id="refreshUnseen">Check for new reels</button></section>`;
+  $('#refreshUnseen')?.addEventListener('click', () => loadCategory(state.category, true));
+  $('#progressFill').style.width = '0%';
+}
+
 async function loadCategory(category = 'all', fresh = false) {
   state.category = category;
   state.savedMode = false;
@@ -124,9 +131,24 @@ async function loadNextPage(fresh = false) {
   state.loading = true;
   const wasEmpty = state.items.length === 0;
   try {
-    const response = await fetchFeed(state.category, state.offset, 8, fresh);
-    const existing = new Set(state.items.map((item) => item.id));
-    const incoming = (response.items || []).filter((item) => item && !existing.has(item.id));
+    let response;
+    let incoming = [];
+    do {
+      response = await fetchFeed(state.category, state.offset, 8, fresh);
+      fresh = false;
+      const responseItems = Array.isArray(response.items) ? response.items : [];
+      const existing = new Set([...state.items.map((item) => item.id), ...state.seenIds]);
+      incoming = responseItems.filter((item) => {
+        if (!item?.id || existing.has(item.id)) return false;
+        existing.add(item.id);
+        return true;
+      });
+      const nextOffset = response.offset + responseItems.length;
+      const advanced = nextOffset > state.offset;
+      state.offset = nextOffset;
+      state.hasMore = Boolean(response.hasMore && advanced);
+    } while (!incoming.length && state.hasMore);
+
     if (incoming.length) {
       const start = state.items.length;
       state.items.push(...incoming);
@@ -136,10 +158,8 @@ async function loadNextPage(fresh = false) {
         feedElement.insertAdjacentHTML('beforeend', incoming.map((item, index) => renderReel(item, start + index, start + incoming.length)).join(''));
       }
     }
-    state.offset = response.offset + (response.items || []).length;
-    state.hasMore = Boolean(response.hasMore && incoming.length > 0);
     if (wasEmpty && !incoming.length) {
-      showError('No lessons or stories are available from the selected sources right now.');
+      showCaughtUp();
     }
     updateProgress();
   } catch (error) {
@@ -183,6 +203,11 @@ function updateProgress() {
   const height = feedElement.clientHeight || 1;
   const index = Math.min(reels.length - 1, Math.max(0, Math.round(feedElement.scrollTop / height)));
   state.activeIndex = index;
+  const activeItem = state.items[index];
+  if (!state.savedMode && activeItem && !state.seenIds.has(activeItem.id)) {
+    state.seenIds.add(activeItem.id);
+    markReelSeen(activeItem.id);
+  }
   const percent = reels.length <= 1 ? 100 : (index / (reels.length - 1)) * 100;
   $('#progressFill').style.width = `${percent}%`;
   if (!state.savedMode && state.hasMore && !state.loading && reels.length - index - 1 < 5) loadNextPage();
