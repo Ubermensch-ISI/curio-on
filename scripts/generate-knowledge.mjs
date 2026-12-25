@@ -82,7 +82,14 @@ const aiResponse = await fetch('https://router.huggingface.co/v1/chat/completion
     ]
   })
 });
-if (!aiResponse.ok) throw new Error(`Hugging Face inference failed (${aiResponse.status}). Check the token, model and provider quota.`);
+if (!aiResponse.ok) {
+  const errorBody = await aiResponse.text();
+
+  console.error("Hugging Face HTTP Status:", aiResponse.status);
+  console.error("Hugging Face Error Details:", errorBody);
+
+  throw new Error(`Hugging Face inference failed (${aiResponse.status})`);
+}
 const result = await aiResponse.json();
 const content = result.choices?.[0]?.message?.content || '';
 const jsonText = content.match(/\{[\s\S]*\}/)?.[0];
