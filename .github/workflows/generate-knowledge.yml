@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Generate source-grounded reels within the daily window
+      - name: Generate source-grounded reels
         run: node scripts/generate-knowledge.mjs
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

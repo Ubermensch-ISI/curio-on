@@ -51,11 +51,6 @@ export function localDateKey(date, timeZone = timezone) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-export function isWithinGenerationWindow(date, timeZone = timezone) {
-  const hour = Number(getLocalDateParts(date, timeZone).hour);
-  return hour >= 20 && hour < 23;
-}
-
 export function isQuotaExceeded(status, message = '') {
   return status === 429 || (status === 403 && /quota|resource.?exhausted|rate.?limit/i.test(message));
 }
@@ -216,14 +211,10 @@ export async function runGeneration({
 } = {}) {
   const startedAt = now();
   const today = localDateKey(startedAt);
-  if (!isWithinGenerationWindow(startedAt)) {
-    console.log(`Outside the 20:00–23:00 ${timezone} generation window; skipping.`);
-    return;
-  }
   if (!apiKey) throw new Error('Add GEMINI_API_KEY as a GitHub Actions secret before running generation.');
 
   const state = await readJson(paths.statePath, { version: 1, timezone, lastRunDate: null, quotaPausedOn: null, generatedToday: 0 });
-  if (state.lastRunDate === today && ['quota-paused', 'window-ended', 'no-new-pages'].includes(state.lastOutcome)) {
+  if (state.lastRunDate === today && ['quota-paused', 'no-new-pages'].includes(state.lastOutcome)) {
     console.log(`Generation already finished for ${today} (${state.lastOutcome}); next run is tomorrow.`);
     return;
   }
@@ -238,7 +229,7 @@ export async function runGeneration({
   state.lastRunDate = today;
   state.timezone = timezone;
 
-  while (isWithinGenerationWindow(now())) {
+  while (true) {
     const found = await findCandidate(knownTitles, knowledge.items.length, fetchImpl);
     if (!found) {
       state.generatedToday = generatedToday;
@@ -270,9 +261,6 @@ export async function runGeneration({
     await sleep(requestIntervalMs);
   }
 
-  state.generatedToday = generatedToday;
-  await saveState(state, 'window-ended', paths.statePath, now);
-  console.log(`Generation window ended; saved ${generatedToday} reel(s) for ${today}.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

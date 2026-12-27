@@ -1,16 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isQuotaExceeded, isWithinGenerationWindow, localDateKey, runGeneration, validateCard } from './generate-knowledge.mjs';
+import { isQuotaExceeded, localDateKey, runGeneration, validateCard } from './generate-knowledge.mjs';
 
-test('generation window follows 8 PM to 11 PM India time', () => {
-  assert.equal(isWithinGenerationWindow(new Date('2026-12-25T14:29:00Z')), false);
-  assert.equal(isWithinGenerationWindow(new Date('2026-12-25T14:30:00Z')), true);
-  assert.equal(isWithinGenerationWindow(new Date('2026-12-25T17:29:00Z')), true);
-  assert.equal(isWithinGenerationWindow(new Date('2026-12-25T17:30:00Z')), false);
+test('local generation date follows India time', () => {
   assert.equal(localDateKey(new Date('2026-12-25T18:31:00Z')), '2026-12-26');
 });
 
@@ -34,7 +30,7 @@ test('generated reels must fill every placeholder with three takeaways', () => {
   assert.throws(() => validateCard({ ...card, gist: ' ' }), /required reel template fields/);
 });
 
-test('a generated reel uses the placeholder template and is saved for the feed', async (t) => {
+test('generation runs outside the old time window and saves a reel for the feed', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'curio-gemini-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const paths = {
@@ -49,7 +45,14 @@ test('a generated reel uses the placeholder template and is saved for the feed',
     takeaways: ['First fact', 'Second fact', 'Third fact'],
     period: 'Ancient history'
   };
-  let current = new Date('2026-12-25T14:30:00Z');
+  let current = new Date('2026-12-26T18:59:00Z');
+  await writeFile(paths.statePath, JSON.stringify({
+    version: 1,
+    timezone: 'Asia/Kolkata',
+    lastRunDate: '2026-12-27',
+    lastOutcome: 'window-ended',
+    generatedToday: 0
+  }));
   let sawTemplate = false;
   const fetchImpl = async (input, options = {}) => {
     const url = new URL(input);
@@ -70,7 +73,7 @@ test('a generated reel uses the placeholder template and is saved for the feed',
     apiKey: 'test-key',
     fetchImpl,
     now: () => current,
-    sleep: async () => { current = new Date('2026-12-25T17:30:00Z'); },
+    sleep: async () => {},
     paths
   });
 
@@ -79,7 +82,7 @@ test('a generated reel uses the placeholder template and is saved for the feed',
   assert.equal(saved.items[0].title, card.title);
   assert.equal(saved.items[0].takeaways.length, 3);
   assert.equal(saved.items[0].category, 'history');
-  assert.equal(JSON.parse(await readFile(paths.statePath, 'utf8')).lastOutcome, 'window-ended');
+  assert.equal(JSON.parse(await readFile(paths.statePath, 'utf8')).lastOutcome, 'no-new-pages');
 });
 
 test('a Gemini quota response is saved as a daily pause', async (t) => {
