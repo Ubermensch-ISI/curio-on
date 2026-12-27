@@ -1,9 +1,9 @@
 {
   "version": 1,
   "timezone": "Asia/Kolkata",
-  "lastRunDate": null,
-  "lastOutcome": null,
+  "lastRunDate": "2026-12-28",
+  "lastOutcome": "running",
   "quotaPausedOn": null,
-  "generatedToday": 0,
-  "updatedAt": null
+  "generatedToday": 6,
+  "updatedAt": "2026-12-27T19:01:36.487Z"
 }
