@@ -9,7 +9,7 @@ const templatePath = resolve(root, 'knowledge-base/reel-template.json');
 const token = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
 const timezone = 'Asia/Kolkata';
-const requestIntervalMs = 15_000;
+const requestIntervalMs = 60_000;
 const topics = [
   { category: 'history', query: 'history archaeology ancient civilization' },
   { category: 'science', query: 'science biology physics space discoveries' },
