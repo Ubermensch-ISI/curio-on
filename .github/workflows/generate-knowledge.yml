@@ -5,11 +5,8 @@ on:
     - cron: '30 14 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 concurrency:
-  group: main-content-updates
+  group: backend-knowledge-sync
   cancel-in-progress: false
 
 jobs:
@@ -23,20 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Generate source-grounded reels
+      - name: Generate multi-topic source-grounded reels into backend store
         run: node scripts/generate-knowledge.mjs
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-      - name: Commit generated reels and quota checkpoint
-        if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add knowledge-base/generated.json knowledge-base/generation-state.json
-          if git diff --cached --quiet; then
-            echo "No generated reel or state change."
-          else
-            git commit -m "Generate source-grounded learning reels"
-            git push
-          fi
+          CURIO_FEED_URL: ${{ vars.CURIO_FEED_URL }}
+          CURIO_ARCHIVE_TOKEN: ${{ secrets.CURIO_ARCHIVE_TOKEN }}

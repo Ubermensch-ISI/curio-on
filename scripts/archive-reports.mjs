@@ -1,15 +1,45 @@
+import { randomUUID } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const archivePath = new URL('../data/report-archive.json', import.meta.url);
 const feedUrl = process.env.CURIO_FEED_URL;
 const archiveToken = process.env.CURIO_ARCHIVE_TOKEN;
+const writeLocal = process.env.CURIO_WRITE_LOCAL === '1';
 const maxArchiveItems = 5000;
+const sixtyDaysMs = 60 * 24 * 60 * 60 * 1000;
 
 if (!feedUrl) throw new Error('Set CURIO_FEED_URL to the deployed /api/feed endpoint.');
 if (!archiveToken) throw new Error('Set the CURIO_ARCHIVE_TOKEN GitHub Actions secret.');
 
-async function fetchSnapshot() {
+async function syncBackendArchive() {
+  const url = new URL(feedUrl);
+  url.searchParams.set('action', 'archive-sync');
+  const hourBucket = new Date().toISOString().slice(0, 13);
+  const idempotencyKey = `archive-${hourBucket}-${randomUUID().slice(0, 8)}`;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${archiveToken}`,
+      'Idempotency-Key': idempotencyKey
+    },
+    body: JSON.stringify({ trigger: 'scheduled-archive' }),
+    signal: AbortSignal.timeout(45000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(`Backend archive-sync failed (${response.status}): ${payload.error || 'unknown error'}`);
+  }
+  console.log(
+    `Backend archive synced via ${payload.backend || 'store'}: ${payload.total ?? 0} retained (${payload.added ?? 0} new, ${payload.pruned ?? 0} auto-deleted > 60 days).`
+  );
+  return payload;
+}
+
+async function fetchSnapshotForLocalBackup() {
   const url = new URL(feedUrl);
   url.searchParams.set('action', 'archive-snapshot');
   url.searchParams.set('fresh', '1');
@@ -47,38 +77,38 @@ function archiveable(item) {
   };
 }
 
-let existing = { version: 1, items: [] };
-try {
-  existing = JSON.parse(await readFile(archivePath, 'utf8'));
-} catch (error) {
-  if (error.code !== 'ENOENT') throw error;
-}
+await syncBackendArchive();
 
-const byId = new Map((existing.items || []).map((item) => [item.id, item]));
-const snapshot = await fetchSnapshot();
-if (!Array.isArray(snapshot.items) || snapshot.items.length === 0) {
-  throw new Error('The live feed returned no source records; the existing archive was left unchanged.');
-}
-let changed = false;
-for (const item of snapshot.items || []) {
-  const saved = archiveable(item);
-  if (saved) {
-    const previous = byId.get(saved.id);
-    const updated = { ...previous, ...saved, archivedAt: previous?.archivedAt || saved.archivedAt };
-    if (!previous || JSON.stringify(previous) !== JSON.stringify(updated)) changed = true;
-    byId.set(saved.id, updated);
+if (writeLocal) {
+  let existing = { version: 1, items: [] };
+  try {
+    existing = JSON.parse(await readFile(archivePath, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
   }
+  const cutoff = Date.now() - sixtyDaysMs;
+  const byId = new Map(
+    (existing.items || [])
+      .filter((item) => {
+        const ts = Date.parse(item.publishedAt || item.archivedAt || '');
+        return !Number.isFinite(ts) || ts >= cutoff;
+      })
+      .map((item) => [item.id, item])
+  );
+  const snapshot = await fetchSnapshotForLocalBackup();
+  for (const item of snapshot.items || []) {
+    const saved = archiveable(item);
+    if (saved) {
+      const previous = byId.get(saved.id);
+      byId.set(saved.id, { ...previous, ...saved, archivedAt: previous?.archivedAt || saved.archivedAt });
+    }
+  }
+  const items = [...byId.values()]
+    .sort((a, b) => Date.parse(b.publishedAt || b.archivedAt || 0) - Date.parse(a.publishedAt || a.archivedAt || 0))
+    .slice(0, maxArchiveItems);
+  const result = { version: 1, retentionDays: 60, updatedAt: new Date().toISOString(), items };
+  const temporaryPath = new URL('../data/report-archive.json.tmp', import.meta.url);
+  await writeFile(temporaryPath, `${JSON.stringify(result, null, 2)}\n`);
+  await rename(temporaryPath, archivePath);
+  console.log(`Updated local archive file with ${items.length} records (${fileURLToPath(archivePath)}).`);
 }
-
-const items = [...byId.values()]
-  .sort((a, b) => Date.parse(b.publishedAt || b.archivedAt || 0) - Date.parse(a.publishedAt || a.archivedAt || 0))
-  .slice(0, maxArchiveItems);
-const result = {
-  version: 1,
-  updatedAt: changed ? new Date().toISOString() : existing.updatedAt || null,
-  items
-};
-const temporaryPath = new URL('../data/report-archive.json.tmp', import.meta.url);
-await writeFile(temporaryPath, `${JSON.stringify(result, null, 2)}\n`);
-await rename(temporaryPath, archivePath);
-console.log(`Archived ${items.length} distinct report records from the latest source snapshot (${fileURLToPath(archivePath)}).`);

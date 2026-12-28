@@ -10,21 +10,94 @@ function safeUrl(value = '') {
     return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
   } catch { return ''; }
 }
+
 function formatDate(value) {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
   return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }
+
 function sourceModeLabel(item) {
-  if (item.sourceType === 'ai-knowledge') return 'AI-designed learning card';
+  if (item.sourceType === 'ai-knowledge') return 'AI-assisted · source checked';
   if (item.aiGenerated) return 'AI-assisted · source checked';
   if (item.summaryMode === 'headline-only') return 'Headline preview';
   if (item.sourceType?.startsWith('wikipedia')) return 'Open knowledge';
   return 'Publisher preview';
 }
 
-export function renderReel(item, index, total) {
+function stickerFor(category, index) {
+  const byCategory = {
+    history: ['🕰️', '📜'],
+    science: ['🔬', '⚗️'],
+    discovery: ['🕳️', '💫'],
+    india: ['🇮🇳', '📿'],
+    sports: ['⚽', '🏆'],
+    world: ['🌍', '🗺️']
+  };
+  const choices = byCategory[category] || ['📖', '🔍'];
+  return choices[index % choices.length];
+}
+
+function frameCaptionFor(item) {
+  if (item.sourceType === 'ai-knowledge' || item.sourceType?.startsWith('wikipedia')) {
+    return 'Distilled from open knowledge';
+  }
+  if (item.summaryMode === 'headline-only') {
+    return 'Headline · open report for more';
+  }
+  return 'Fresh story from the feed';
+}
+
+export function renderSkeletonReel() {
+  return `<article class="reel skeleton-reel" aria-label="Loading learning reels" aria-busy="true">
+    <div class="reel-copy">
+      <div class="skel-block skel-pill"></div>
+      <div class="skel-block skel-title"></div>
+      <div class="skel-block skel-title short"></div>
+      <div class="skel-block skel-hook"></div>
+      <div class="skel-block skel-line"></div>
+      <div class="skel-block skel-line short"></div>
+      <div class="skel-block skel-cta"></div>
+    </div>
+    <div class="reel-art" aria-hidden="true">
+      <div class="skel-block skel-frame"></div>
+    </div>
+  </article>`;
+}
+
+// Lazy load observer
+let lazyLoadObserver = null;
+
+function initLazyLoading() {
+  if (lazyLoadObserver) return;
+  lazyLoadObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const img = entry.target;
+        if (img.classList.contains('lazy-load')) {
+          const src = img.getAttribute('data-src');
+          if (src && !img.src.includes(src)) {
+            img.src = src;
+          }
+          img.classList.add('is-loaded');
+        }
+        img.removeAttribute('data-src');
+      }
+    });
+  }, {
+    rootMargin: '0px 0px 200px 0px',
+    threshold: 0.01
+  });
+}
+
+// Observe all lazy images on page load
+document.addEventListener('DOMContentLoaded', () => {
+  const imgs = document.querySelectorAll('.lazy-load');
+  imgs.forEach(img => lazyLoadObserver.observe(img));
+});
+
+export function renderReel(item, index) {
   const accent = escapeHtml(item.accent || 'coral');
   const title = escapeHtml(item.title || 'A story worth knowing');
   const category = escapeHtml(item.categoryLabel || item.category || 'Discovery');
@@ -34,15 +107,16 @@ export function renderReel(item, index, total) {
   const source = escapeHtml(item.sourceLabel || item.sourceDomain || 'Original source');
   const date = formatDate(item.publishedAt);
   const sourceUrl = safeUrl(item.sourceUrl);
-  const imageUrl = safeUrl(item.imageUrl);
+  const imageUrl = item.imageUrl ? item.imageUrl : '';
   const emoji = escapeHtml(item.emoji || '✨');
   const save = isSaved(item.id);
   const takeaways = Array.isArray(item.takeaways) ? item.takeaways.slice(0, 2) : [];
   const chips = takeaways.map((point) => `<span class="reel-takeaway-chip">${escapeHtml(point)}</span>`).join('');
   const headlineOnly = item.summaryMode === 'headline-only';
+  // For image: use data-src for lazy loading, actual src set after load
   const imageMarkup = imageUrl
-    ? `<img class="art-image" src="${escapeHtml(imageUrl)}" alt="Illustration for ${title}" loading="lazy" referrerpolicy="no-referrer"><span class="art-emoji" hidden>${emoji}</span>`
-    : `<img class="art-image" alt="" hidden><span class="art-emoji">${emoji}</span>`;
+    ? `<img class="lazy-load art-image" data-src="${escapeHtml(imageUrl)}" alt="Illustration for ${title}" loading="lazy" referrerpolicy="no-referrer"><span class="art-emoji hidden">${emoji}</span>`
+    : `<img class="lazy-load art-image" alt="" hidden><span class="art-emoji">${emoji}</span>`;
   const serial = String(getReelNumber(item.id) || index + 1).padStart(2, '0');
   const displayDate = date ? `<span class="reel-date">${escapeHtml(date)}</span>` : '';
 
@@ -65,20 +139,20 @@ export function renderReel(item, index, total) {
       <div class="art-frame">
         ${imageMarkup}
         <span class="art-index">CURIO / ${serial}</span>
-        <span class="art-lettering">A thought to take with you</span>
+        <span class="art-lettering">${escapeHtml(frameCaptionFor(item))}</span>
       </div>
-      <div class="art-sticker">One more<br>thing!</div>
+      <div class="art-sticker">${stickerFor(item.category, index)}</div>
     </div>
     <aside class="reel-action-rail" aria-label="Reel actions">
       <button class="rail-action ${save ? 'is-saved' : ''}" type="button" data-action="save" data-id="${escapeHtml(item.id)}" aria-label="${save ? 'Remove bookmark' : 'Save reel'}"><span class="rail-icon">${save ? '♥' : '♡'}</span><small>${save ? 'Saved' : 'Save'}</small></button>
-      <button class="rail-action" type="button" data-action="share" data-id="${escapeHtml(item.id)}" aria-label="Share source"><span class="rail-icon">↗</span><small>Share</small></button>
-      ${sourceUrl ? `<a class="rail-action" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open source"><span class="rail-icon">⌕</span><small>Source</small></a>` : ''}
+      <button class="rail-action" type="button" data-action="share" data-id="${escapeHtml(item.id)}" aria-label="Share reel"><span class="rail-icon">↗</span><small>Share</small></button>
+      ${sourceUrl ? `<a class="rail-action" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open original source"><span class="rail-icon">⌕</span><small>Source</small></a>` : ''}
     </aside>
   </article>`;
 }
 
 export function renderFeed(items, startIndex = 0) {
-  return items.map((item, index) => renderReel(item, startIndex + index, items.length + startIndex)).join('');
+  return items.map((item, index) => renderReel(item, startIndex + index)).join('');
 }
 
 export function updateSavedButtons(root) {
@@ -93,3 +167,6 @@ export function updateSavedButtons(root) {
     if (label) label.textContent = saved ? 'Saved' : 'Save';
   });
 }
+
+// Initialize lazy loading on first user interaction
+document.addEventListener('click', initLazyLoading);

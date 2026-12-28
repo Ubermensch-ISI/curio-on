@@ -1,0 +1,26 @@
+name: Backup backend data
+
+on:
+  schedule:
+    - cron: '15 3 * * 0'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Export backend archive and generated reels snapshot
+        run: |
+          mkdir -p backup
+          curl -fsSL \
+            -H "Authorization: Bearer ${CURIO_ARCHIVE_TOKEN}" \
+            "${CURIO_FEED_URL}?action=backup-export" \
+            -o "backup/curio-backup-$(date -u +%Y-%m-%d).json"
+        env:
+          CURIO_FEED_URL: ${{ vars.CURIO_FEED_URL }}
+          CURIO_ARCHIVE_TOKEN: ${{ secrets.CURIO_ARCHIVE_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: curio-backend-backup
+          path: backup/*.json
+          retention-days: 90

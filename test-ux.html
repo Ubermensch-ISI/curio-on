@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Ubermensch-ISI/curio-on/public/css/tokens.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Ubermensch-ISI/curio-on/public/css/app.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Ubermensch-ISI/curio-on/public/css/reels.css">
+  <title>Curio UX Test</title>
+</head><body>
+<div class="app-shell">
+  <header class="topbar"><a class="brand" href="/" aria-label="Curio home"><span class="brand-mark">c</span><span class="brand-word">curio<span class="brand-dot">.</span></span></a><p class="brand-promise">Keep the scroll. <strong>Change what you learn.</strong></p><div class="header-actions"><span class="system-status"><span class="status-dot"></span><span id="statusText">Connecting to sources</span></span><button class="icon-button" id="searchOpen" aria-label="Search Wikipedia topics">⌕</button><button class="account-button">Sign in</button><button class="icon-button saved-shortcut" aria-label="Show saved reels">♡</button></div></header>
+  <nav class="topic-nav"><div class="topic-nav-inner" id="topicNav"><button class="topic-tab is-active" data-category="all" type="button">For you <span>✦</span></button><button class="topic-tab" data-category="history" type="button">History</button><button class="topic-tab" data-category="science" type="button">Science</button><button class="topic-tab" data-category="world" type="button">World</button><button class="topic-tab" data-category="india" type="button">India</button><button class="topic-tab" data-category="sports" type="button">Sports</button><button class="topic-tab" data-category="discovery" type="button">Discovery</button></div></nav>
+  <main class="feed-stage"><div class="reel-feed" id="reelFeed" tabindex="0" aria-label="Full-screen learning reels" aria-live="polite"></div><div class="feed-progress"><span id="progressFill" style="width: 0%;"></span></div><div class="feed-controls"><span class="scroll-hint"><span class="scroll-arrow">↓</span> Scroll or use ↑↓ keys</span><div class="reel-stepper" aria-label="Reel navigation"><button class="step-button" id="prevReel" type="button" aria-label="Previous reel">↑</button><button class="step-button" id="nextReel" type="button" aria-label="Next reel">↓</button></div></div></main>
+  <footer class="site-footer"><span>Small lessons. Big rabbit holes.</span><span class="footer-right"><span id="aiStatus">Source summaries</span><span class="footer-separator">·</span><a href="/privacy.html">Privacy</a><button id="aboutOpen" type="button">About Curio</button></span></footer>
+</div>
+
+<div class="skeleton-test" style="margin: 20px 0; "></div>
+
+<script type="module">
+import { renderSkeletonReel, renderFeed } from 'https://cdn.jsdelivr.net/gh/Ubermensch-ISI/curio-on/public/js/render.js?raw=true';
+
+const testItems = [
+  { id: 'test-1', title: 'History: Ancient Egypt', category: 'history', period: 'Ancient', sourceLabel: 'Wikipedia', emoji: '🏺', accent: 'coral', gist: 'Egyptian pyramids built as tombs for pharaohs.' },
+  { id: 'test-2', title: 'Science: Black Holes', category: 'science', period: 'Space', sourceLabel: 'Wikipedia', emoji: '🔭', accent: 'blue', gist: 'Regions of spacetime where gravity is so strong nothing escapes.' },
+  { id: 'test-3', title: 'Sports: Olympics', category: 'sports', period: '2024', sourceLabel: 'BBC', emoji: '🏆', accent: 'mint', gist: 'World athletes compete in Paris.' },
+  { id: 'test-4', title: 'World: Great Wall', category: 'world', period: 'China', sourceLabel: 'Wikipedia', emoji: '🌍', accent: 'lilac', gist: 'Ancient fortification across China.' },
+];
+
+document.getElementById('reelFeed').innerHTML = renderFeed(testItems, 0);
+document.getElementById('skeleton-test').innerHTML = renderSkeletonReel();
+
+setTimeout(() => {
+  const imgs = document.querySelectorAll('.lazy-load');
+  imgs.forEach((img, i) => {
+    setTimeout(() => {
+      img.src = img.dataset.src;
+      img.classList.add('is-loaded');
+    }, i * 300);
+  });
+}, 500);
+</script>
+</body></html>

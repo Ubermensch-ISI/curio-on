@@ -1,20 +1,20 @@
 :root {
   color-scheme: light;
   --ink: #182333;
-  --ink-soft: #536072;
-  --muted: #7c8794;
+  --ink-soft: #4e5d72;
+  --muted: #6f7c8e;
   --paper: #fff9ec;
   --paper-2: #fffdf7;
-  --line: rgba(24, 35, 51, .12);
+  --line: rgba(24, 35, 51, .11);
   --coral: #f36a50;
-  --coral-pale: #ffe2d8;
+  --coral-pale: #ffe6dd;
   --orange: #ff9a47;
-  --yellow: #ffe36e;
-  --blue: #83d5ff;
-  --lilac: #d9cbff;
-  --mint: #a9edce;
-  --saffron: #ffd38a;
-  --pink: #ffc9dd;
+  --yellow: #ffe474;
+  --blue: #8fd9ff;
+  --lilac: #dfd2ff;
+  --mint: #b4f0d4;
+  --saffron: #ffd996;
+  --pink: #ffd3e3;
   --white: #fff;
   --shadow-soft: 0 20px 60px rgba(40, 48, 65, .08);
   --radius-lg: 28px;
@@ -32,5 +32,5 @@ body { background: var(--paper); color: var(--ink); overflow: hidden; }
 button, input { font: inherit; }
 button { color: inherit; }
 a { color: inherit; }
-::selection { background: #ffe36e; color: var(--ink); }
+::selection { background: #ffe474; color: var(--ink); }
 :focus-visible { outline: 3px solid #2678e8; outline-offset: 3px; }

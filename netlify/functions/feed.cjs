@@ -1,7 +1,5 @@
 'use strict';
 
-// Netlify's Lambda-compatible wrapper can safely require this CommonJS entrypoint.
-// The shared content engine is ESM, so load it with dynamic import rather than require().
 let feedEnginePromise;
 function getFeedEngine() {
   if (!feedEnginePromise) {
@@ -11,10 +9,11 @@ function getFeedEngine() {
 }
 
 exports.handler = async function handler(event) {
-  if (event.httpMethod !== 'GET') {
+  const method = (event.httpMethod || 'GET').toUpperCase();
+  if (!['GET', 'POST'].includes(method)) {
     return {
       statusCode: 405,
-      headers: { Allow: 'GET', 'Content-Type': 'application/json; charset=utf-8' },
+      headers: { Allow: 'GET, POST', 'Content-Type': 'application/json; charset=utf-8' },
       body: JSON.stringify({ error: 'Method not allowed.' })
     };
   }
@@ -24,13 +23,17 @@ exports.handler = async function handler(event) {
     const url = new URL(
       event.rawUrl || `https://${event.headers?.host || 'localhost'}${event.path || '/api/feed'}`
     );
-    const result = await handleFeedRequest(url, event.headers);
+    const result = await handleFeedRequest(url, event.headers, {
+      method,
+      body: event.body
+    });
 
     return {
       statusCode: result.status,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300'
+        'Cache-Control': method === 'POST' ? 'no-store' : 'public, s-maxage=120, stale-while-revalidate=300',
+        ...(result.headers || {})
       },
       body: JSON.stringify(result.body)
     };

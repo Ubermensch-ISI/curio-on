@@ -1,12 +1,17 @@
-import { fetchFeed, fetchHealth, searchWikipedia, fetchWikipediaReel } from './api.js';
+import { fetchFeed, fetchHealth, fetchReelById, searchWikipedia, fetchWikipediaReel } from './api.js';
 import { getSavedItems, getSeenReelIds, markReelSeen, markReelsUnseen, mergeSavedItems, toggleSaved } from './storage.js';
 import { createEmailAccount, deleteCloudBookmark, initializeAccount, saveCloudBookmark, sendPasswordReset, signInWithEmail, signInWithGoogle, signOutAccount } from './account.js';
-import { escapeHtml, renderReel, updateSavedButtons } from './render.js';
+import { escapeHtml, renderReel, renderSkeletonReel, updateSavedButtons } from './render.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 const feedElement = $('#reelFeed');
+const loadingPill = $('#feedLoadingPill');
+const reelCounter = $('#reelCounter');
+const prevReelButton = $('#prevReel');
+const nextReelButton = $('#nextReel');
+
 const state = {
   category: 'all',
   savedMode: false,
@@ -16,6 +21,7 @@ const state = {
   loading: false,
   activeIndex: 0,
   aiEnabled: false,
+  entitlements: null,
   accountUser: null,
   seenIds: new Set(getSeenReelIds())
 };
@@ -70,7 +76,7 @@ async function checkHealth() {
     setStatus(true, `${health.sourcesConfigured} source groups connected`);
     $('#aiStatus').textContent = health.aiEnabled
       ? 'AI summaries · on'
-      : health.knowledgeBaseItems > 12 ? 'AI knowledge cards · scheduled' : 'AI summaries · source fallback';
+      : health.knowledgeBaseItems > 12 ? 'AI knowledge cards · active' : 'AI summaries · source fallback';
   } catch {
     setStatus(false, 'Live sources unavailable');
     $('#aiStatus').textContent = 'Using available source fallbacks';
@@ -78,20 +84,58 @@ async function checkHealth() {
 }
 
 function showLoading() {
-  feedElement.innerHTML = `<section class="loading-state"><div class="loader-orbit"><span></span><span></span><span></span></div><p class="loading-kicker">A little curiosity goes a long way</p><h1>Gathering things<br>worth knowing<span>.</span></h1><p class="loading-copy">Finding history, discoveries and fresh stories.</p></section>`;
-  updateProgress();
+  feedElement.innerHTML = renderSkeletonReel();
+  reelCounter.hidden = true;
+  if (prevReelButton) prevReelButton.disabled = true;
+  if (nextReelButton) nextReelButton.disabled = true;
+  $('#progressFill').style.width = '0%';
 }
 
 function showError(message) {
-  feedElement.innerHTML = `<section class="error-state"><p class="loading-kicker">A tiny internet hiccup</p><h1>Curiosity is<br>temporarily offline<span>.</span></h1><p>${escapeHtml(message || 'The content sources did not respond. Try again in a moment.')}</p><button type="button" id="retryFeed">Try again</button></section>`;
+  feedElement.innerHTML = `<section class="error-state">
+    <div class="empty-badge" aria-hidden="true">📡</div>
+    <p class="loading-kicker">A tiny internet hiccup</p>
+    <h1>Curiosity is<br>temporarily offline<span>.</span></h1>
+    <p>${escapeHtml(message || 'The content sources did not respond. Try again in a moment.')}</p>
+    <div class="empty-actions">
+      <button type="button" id="retryFeed">Try again</button>
+      <button type="button" class="empty-secondary" id="openSavedFromError">View saved reels</button>
+    </div>
+  </section>`;
   $('#retryFeed')?.addEventListener('click', () => loadCategory(state.category, true));
+  $('#openSavedFromError')?.addEventListener('click', () => loadSaved());
+  reelCounter.hidden = true;
   $('#progressFill').style.width = '0%';
 }
 
 function showEmptySaved() {
-  feedElement.innerHTML = `<section class="empty-state"><p class="empty-kicker">A shelf for your curiosity</p><h1>Nothing saved<br>just yet<span>.</span></h1><p>Tap the heart on any reel to keep it here. Your saved ideas stay in this browser.</p><button type="button" id="backToFeed">Back to the feed</button></section>`;
+  feedElement.innerHTML = `<section class="empty-state">
+    <div class="empty-badge" aria-hidden="true">♡</div>
+    <p class="empty-kicker">A shelf for your curiosity</p>
+    <h1>Nothing saved<br>just yet<span>.</span></h1>
+    <p>Tap the heart on any reel to keep it here for quick reading later.</p>
+    <div class="empty-actions">
+      <button type="button" id="backToFeed">Explore the feed</button>
+      <button type="button" class="empty-secondary" id="searchFromEmpty">Search Wikipedia</button>
+    </div>
+  </section>`;
   $('#backToFeed')?.addEventListener('click', () => loadCategory('all'));
+  $('#searchFromEmpty')?.addEventListener('click', () => $('#searchOpen')?.click());
+  reelCounter.hidden = true;
   $('#progressFill').style.width = '0%';
+}
+
+function setPaginationLoading(active) {
+  if (loadingPill) loadingPill.hidden = !active;
+}
+
+async function transitionFeed(task) {
+  feedElement.classList.add('is-transitioning');
+  try {
+    await task();
+  } finally {
+    window.requestAnimationFrame(() => feedElement.classList.remove('is-transitioning'));
+  }
 }
 
 async function loadCategory(category = 'all', fresh = false) {
@@ -103,9 +147,11 @@ async function loadCategory(category = 'all', fresh = false) {
   state.activeIndex = 0;
   state.loading = false;
   setNavigation(category, false);
-  showLoading();
-  feedElement.scrollTop = 0;
-  await loadNextPage(fresh);
+  await transitionFeed(async () => {
+    showLoading();
+    feedElement.scrollTop = 0;
+    await loadNextPage(fresh);
+  });
 }
 
 async function loadSaved() {
@@ -116,19 +162,23 @@ async function loadSaved() {
   state.hasMore = false;
   state.activeIndex = 0;
   setNavigation('saved', true);
-  feedElement.scrollTop = 0;
-  if (!state.items.length) {
-    showEmptySaved();
-    return;
-  }
-  feedElement.innerHTML = state.items.map((item, index) => renderReel(item, index, state.items.length)).join('');
-  updateProgress();
+  await transitionFeed(async () => {
+    feedElement.scrollTop = 0;
+    if (!state.items.length) {
+      showEmptySaved();
+      return;
+    }
+    feedElement.innerHTML = state.items.map((item, index) => renderReel(item, index)).join('');
+    updateProgress();
+  });
 }
 
 async function loadNextPage(fresh = false) {
   if (state.loading || !state.hasMore || state.savedMode) return;
   state.loading = true;
   const wasEmpty = state.items.length === 0;
+  if (!wasEmpty) setPaginationLoading(true);
+
   try {
     const fetchNextUnseen = async (refresh = false) => {
       let response;
@@ -137,6 +187,7 @@ async function loadNextPage(fresh = false) {
       do {
         response = await fetchFeed(state.category, state.offset, 8, refresh);
         refresh = false;
+        if (response.entitlements) state.entitlements = response.entitlements;
         const responseItems = Array.isArray(response.items) ? response.items : [];
         for (const item of responseItems) if (item?.id) scannedIds.add(item.id);
         const existing = new Set([...state.items.map((item) => item.id), ...state.seenIds]);
@@ -155,12 +206,12 @@ async function loadNextPage(fresh = false) {
 
     let result = await fetchNextUnseen(fresh);
     let restarted = false;
-    if (!result.incoming.length) {
+    if (!result.incoming.length && result.scannedIds.size === 0) {
       state.offset = 0;
       state.hasMore = true;
       result = await fetchNextUnseen(true);
     }
-    if (!result.incoming.length) {
+    if (!result.incoming.length && result.scannedIds.size > 0) {
       const cycleIds = new Set([...state.items.map((item) => item.id), ...result.scannedIds]);
       markReelsUnseen(cycleIds);
       for (const id of cycleIds) state.seenIds.delete(id);
@@ -168,7 +219,7 @@ async function loadNextPage(fresh = false) {
       state.offset = 0;
       state.hasMore = true;
       feedElement.scrollTop = 0;
-      result = await fetchNextUnseen();
+      result = await fetchNextUnseen(false);
       restarted = true;
     }
 
@@ -178,9 +229,9 @@ async function loadNextPage(fresh = false) {
       if (restarted) state.items = incoming;
       else state.items.push(...incoming);
       if (wasEmpty || restarted) {
-        feedElement.innerHTML = incoming.map((item, index) => renderReel(item, start + index, start + incoming.length)).join('');
+        feedElement.innerHTML = incoming.map((item, index) => renderReel(item, start + index)).join('');
       } else {
-        feedElement.insertAdjacentHTML('beforeend', incoming.map((item, index) => renderReel(item, start + index, start + incoming.length)).join(''));
+        feedElement.insertAdjacentHTML('beforeend', incoming.map((item, index) => renderReel(item, start + index)).join(''));
       }
     }
     if (wasEmpty && !incoming.length) {
@@ -193,6 +244,7 @@ async function loadNextPage(fresh = false) {
     state.hasMore = false;
   } finally {
     state.loading = false;
+    setPaginationLoading(false);
     if (state.hasMore) updateProgress();
   }
 }
@@ -223,7 +275,7 @@ function safeHttp(value) {
 }
 
 function updateProgress() {
-  const reels = $$('.reel', feedElement);
+  const reels = $$('.reel:not(.skeleton-reel)', feedElement);
   if (!reels.length) return;
   const height = feedElement.clientHeight || 1;
   const index = Math.min(reels.length - 1, Math.max(0, Math.round(feedElement.scrollTop / height)));
@@ -235,11 +287,16 @@ function updateProgress() {
   }
   const percent = reels.length <= 1 ? 100 : (index / (reels.length - 1)) * 100;
   $('#progressFill').style.width = `${percent}%`;
-  if (!state.savedMode && state.hasMore && !state.loading && reels.length - index - 1 < 8) loadNextPage();
+  if (prevReelButton) prevReelButton.disabled = index <= 0;
+  if (nextReelButton) nextReelButton.disabled = index >= reels.length - 1 && !state.hasMore;
+
+  if (!state.savedMode && state.hasMore && !state.loading && reels.length - index - 1 < 3) {
+    loadNextPage();
+  }
 }
 
 function scrollToReel(index) {
-  const reels = $$('.reel', feedElement);
+  const reels = $$('.reel:not(.skeleton-reel)', feedElement);
   if (!reels.length) return;
   const clamped = Math.max(0, Math.min(index, reels.length - 1));
   reels[clamped].scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -250,13 +307,18 @@ async function loadSharedReel(id, category) {
   const targetCategory = categories.includes(category) ? category : 'all';
   state.seenIds.delete(id);
   markReelsUnseen(new Set([id]));
-  await loadCategory(targetCategory);
-  while (!state.items.some((item) => item.id === id) && state.hasMore) {
-    await loadNextPage();
-  }
+
+  // Always refresh the feed for this category when navigating back
+  await loadCategory(targetCategory, true); // fresh=true forces new data
+
+  // Find and scroll to the shared reel
   const index = state.items.findIndex((item) => item.id === id);
-  if (index >= 0) scrollToReel(index);
-  else toast('This Curio post is no longer available.');
+  if (index >= 0) {
+    scrollToReel(index);
+    toast(`Viewing: ${item.title || 'Curio post'}`);
+  } else {
+    toast('This Curio post is no longer available.');
+  }
 }
 
 async function shareItem(item) {
@@ -279,6 +341,13 @@ async function shareItem(item) {
   }
 }
 
+feedElement.addEventListener('load', (event) => {
+  const image = event.target;
+  if (image instanceof HTMLImageElement && image.classList.contains('art-image')) {
+    image.classList.add('is-loaded');
+  }
+}, true);
+
 feedElement.addEventListener('error', (event) => {
   const image = event.target;
   if (image instanceof HTMLImageElement && image.classList.contains('art-image')) {
@@ -287,6 +356,7 @@ feedElement.addEventListener('error', (event) => {
   }
 }, true);
 
+// Optimistic UI for save/bookmark + action handlers
 feedElement.addEventListener('click', async (event) => {
   const actionButton = event.target.closest('[data-action]');
   if (!actionButton) return;
@@ -298,28 +368,36 @@ feedElement.addEventListener('click', async (event) => {
   if (action === 'save') {
     const saved = toggleSaved(item);
     updateSavedButtons(feedElement);
-    if (state.accountUser) {
-      try {
-        if (saved) await saveCloudBookmark(item);
-        else await deleteCloudBookmark(item.id);
-        toast(saved ? 'Saved and synced to your account.' : 'Removed from saved reels.');
-      } catch {
-        toast(saved ? 'Saved on this device; account sync failed.' : 'Removed here; account sync failed.');
-      }
-    } else {
-      toast(saved ? 'Saved to your curiosity shelf.' : 'Removed from saved reels.');
-    }
+    toast(saved
+      ? (state.accountUser ? 'Saved and syncing to your account.' : 'Saved to your curiosity shelf.')
+      : 'Removed from saved reels.');
+
     if (state.savedMode && !saved) {
       state.items = state.items.filter((savedItem) => savedItem.id !== item.id);
       actionButton.closest('.reel')?.remove();
       updateProgress();
       if (!state.items.length) showEmptySaved();
     }
+
+    if (state.accountUser) {
+      try {
+        if (saved) await saveCloudBookmark(item);
+        else await deleteCloudBookmark(item.id);
+      } catch {
+        // Revert optimistic local change only if user wants strict cloud parity; keep local safe & inform
+        toast(saved ? 'Saved on this device; cloud sync will retry next sign-in.' : 'Removed locally; cloud sync failed.');
+      }
+    }
   }
 });
 
+let scrollRaf;
 feedElement.addEventListener('scroll', () => {
-  window.requestAnimationFrame(updateProgress);
+  if (scrollRaf) return;
+  scrollRaf = window.requestAnimationFrame(() => {
+    scrollRaf = null;
+    updateProgress();
+  });
 }, { passive: true });
 
 feedElement.addEventListener('keydown', (event) => {
@@ -333,12 +411,14 @@ feedElement.addEventListener('keydown', (event) => {
   }
 });
 
+prevReelButton?.addEventListener('click', () => scrollToReel(state.activeIndex - 1));
+nextReelButton?.addEventListener('click', () => scrollToReel(state.activeIndex + 1));
+
 $('#topicNav').addEventListener('click', (event) => {
   const tab = event.target.closest('[data-category]');
   if (tab) loadCategory(tab.dataset.category);
 });
 $('#savedToggle').addEventListener('click', () => state.savedMode ? loadCategory('all') : loadSaved());
-$('#refreshFeed').addEventListener('click', () => loadCategory(state.category === 'saved' ? 'all' : state.category, true));
 
 function showAccountMessage(message = '') {
   $('#accountMessage').textContent = message;
@@ -432,28 +512,48 @@ $('#accountSignOut').addEventListener('click', async () => {
 $('#accountSetupNote').textContent = 'Connecting to Firebase…';
 setAccountControlsEnabled(false);
 
+let searchDebounceTimer;
+let searchAbortController = null;
+
+async function runWikiSearch(query) {
+  const resultsContainer = $('#wikiSearchResults');
+  if (query.length < 2) {
+    resultsContainer.innerHTML = '';
+    return;
+  }
+  if (searchAbortController) searchAbortController.abort();
+  searchAbortController = new AbortController();
+  resultsContainer.innerHTML = '<p class="search-note">Looking for a good rabbit hole…</p>';
+  try {
+    const response = await searchWikipedia(query, searchAbortController.signal);
+    if (!response.results?.length) {
+      resultsContainer.innerHTML = '<div class="wiki-empty">No matching Wikipedia topics found for that phrase. Try broader keywords (e.g. <strong>quantum</strong>, <strong>Indus</strong>, <strong>astronomy</strong>).</div>';
+      return;
+    }
+    resultsContainer.innerHTML = response.results.map((result) => `<button class="wiki-result" type="button" data-wiki-title="${escapeHtml(result.title)}"><span><strong>${escapeHtml(result.title)}</strong><small>${escapeHtml(result.description || result.excerpt || 'Wikipedia article')}</small></span><span class="result-arrow">↗</span></button>`).join('');
+  } catch (error) {
+    if (error?.name === 'AbortError') return;
+    resultsContainer.innerHTML = `<div class="wiki-empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
 $('#searchOpen').addEventListener('click', () => {
   $('#wikiQuery').value = '';
   $('#wikiSearchResults').innerHTML = '';
   openDialog(searchModal);
   setTimeout(() => $('#wikiQuery').focus(), 50);
 });
-$('#wikiSearchForm').addEventListener('submit', async (event) => {
+
+$('#wikiQuery').addEventListener('input', (event) => {
+  clearTimeout(searchDebounceTimer);
+  const query = event.target.value.trim();
+  searchDebounceTimer = setTimeout(() => runWikiSearch(query), 320);
+});
+
+$('#wikiSearchForm').addEventListener('submit', (event) => {
   event.preventDefault();
-  const query = $('#wikiQuery').value.trim();
-  if (query.length < 2) return;
-  const resultsContainer = $('#wikiSearchResults');
-  resultsContainer.innerHTML = '<p class="search-note">Looking for a good rabbit hole…</p>';
-  try {
-    const response = await searchWikipedia(query);
-    if (!response.results?.length) {
-      resultsContainer.innerHTML = '<p class="search-note">No matching topics found. Try a broader phrase.</p>';
-      return;
-    }
-    resultsContainer.innerHTML = response.results.map((result, index) => `<button class="wiki-result" type="button" data-wiki-title="${escapeHtml(result.title)}"><span><strong>${escapeHtml(result.title)}</strong><small>${escapeHtml(result.description || result.excerpt || 'Wikipedia article')}</small></span><span class="result-arrow">↗</span></button>`).join('');
-  } catch (error) {
-    resultsContainer.innerHTML = `<p class="search-note">${escapeHtml(error.message)}</p>`;
-  }
+  clearTimeout(searchDebounceTimer);
+  runWikiSearch($('#wikiQuery').value.trim());
 });
 
 $('#wikiSearchResults').addEventListener('click', async (event) => {
@@ -468,7 +568,7 @@ $('#wikiSearchResults').addEventListener('click', async (event) => {
     if (!item) throw new Error('No reel was created for that page.');
     if (!state.items.some((existing) => existing.id === item.id)) {
       state.items.push(item);
-      feedElement.insertAdjacentHTML('beforeend', renderReel(item, state.items.length - 1, state.items.length));
+      feedElement.insertAdjacentHTML('beforeend', renderReel(item, state.items.length - 1));
     }
     closeDialog(searchModal);
     toast(`Added “${item.title}” to your feed.`);
@@ -487,10 +587,10 @@ $('#aboutOpen').addEventListener('click', () => openDialog(aboutModal));
 }));
 
 const toastStyle = document.createElement('style');
-toastStyle.textContent = `.toast{position:fixed;z-index:1000;left:50%;bottom:48px;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#182333;color:#fff;padding:11px 16px;border-radius:99px;font-size:11px;font-weight:750;box-shadow:0 10px 30px rgba(24,35,51,.2);transition:opacity .18s ease,transform .18s ease;max-width:calc(100vw - 30px);text-align:center}.toast.is-visible{opacity:1;transform:translate(-50%,0)}.icon-button.is-saved-mode{background:#ffe36e;color:#d34f40}`;
+toastStyle.textContent = `.toast{position:fixed;z-index:1000;left:50%;bottom:52px;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#182333;color:#fff;padding:11px 16px;border-radius:99px;font-size:11px;font-weight:750;box-shadow:0 10px 30px rgba(24,35,51,.2);transition:opacity .18s ease,transform .18s ease;max-width:calc(100vw - 30px);text-align:center}.toast.is-visible{opacity:1;transform:translate(-50%,0)}.icon-button.is-saved-mode{background:#ffe474;color:#d34f40}`;
 document.head.append(toastStyle);
 
-initializeAccount(({ user, bookmarks, error }) => {
+initializeAccount(({ user, bookmarks, error, uid }) => {
   setAccountUser(user);
   if (user && bookmarks.length) {
     mergeSavedItems(bookmarks);
@@ -499,21 +599,36 @@ initializeAccount(({ user, bookmarks, error }) => {
   if (error) toast(error);
 }).then((result) => {
   if (!result.configured) {
-    $('#accountSetupNote').textContent = 'Set up Firebase using the project instructions to enable account sign-in.';
+    $('#accountSetupNote').textContent = 'Set up Firebase using the project instructions to enable account sign-in and payments.';
   } else if (result.error) {
     $('#accountSetupNote').textContent = 'Firebase did not initialize. Check the setup and network connection.';
     showAccountMessage(result.error);
   } else {
     setAccountControlsEnabled(true);
+    // TODO: Initialize Stripe/Razorpay here when ready for payments
+    // Example: const stripe = Stripe('pk_test_YourKeyHere');
   }
 }).catch((error) => {
   $('#accountSetupNote').textContent = 'Firebase did not initialize. Check the setup and network connection.';
   showAccountMessage(`Firebase initialization failed: ${error.message}`);
 });
 
+function setAccountControlsEnabled(enabled) {
+  $('#accountSignedOut').querySelectorAll('input, button').forEach((control) => { control.disabled = !enabled; });
+  $('#accountSetupNote').hidden = enabled;
+}
+
 const sharedUrl = new URL(window.location.href);
 const sharedReelId = sharedUrl.searchParams.get('reel');
 const initialFeedLoad = sharedReelId
   ? loadSharedReel(sharedReelId, sharedUrl.searchParams.get('category'))
   : loadCategory('all');
-await Promise.all([checkHealth(), initialFeedLoad]);
+
+// Start health check in background - don't block feed initialization
+checkHealth().then(() => {
+  // Health check runs asynchronously; status updates will appear as data loads
+}).catch(() => {
+  // Health check failure is non-critical; feed will load regardless
+  setStatus(false, 'Live sources unavailable');
+  $('#aiStatus').textContent = 'Using available source fallbacks';
+});
