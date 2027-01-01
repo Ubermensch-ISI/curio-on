@@ -1,0 +1,8 @@
+{
+    "owner": {
+        "username": "Ubermensch-ISI"
+    },
+    "records": {
+        "CNAME": "Ubermensch-ISI.github.io"
+    }
+}
