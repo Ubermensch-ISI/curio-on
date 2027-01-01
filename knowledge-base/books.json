@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "subject": "Books",
+  "description": "Curated books with AI-generated summaries and interpretations in reel format.",
+  "items": [
+    {
+      "id": "meditations-marcus-aurelius",
+      "title": "Meditations",
+      "author": "Marcus Aurelius",
+      "wikipediaTitle": "Meditations (Marcus Aurelius)",
+      "period": "2nd century · Roman Empire",
+      "category": "philosophy",
+      "hook": "What can a Roman emperor teach us about inner resilience?",
+      "fallbackGist": "Meditations is a personal journal by the Roman Emperor Marcus Aurelius, containing his Stoic reflections on life, death, and leadership. Written as private notes, not intended for publication, it offers guidance on maintaining equanimity amid chaos, understanding what we can control, and living in accordance with nature and reason.",
+      "accent": "mint",
+      "emoji": "📖",
+      "interpretation": "This work reminds us that even an emperor was subject to the same human struggles we face. The power lies in recognizing what is within our control versus what is not, and responding with virtue rather than reactivity.",
+      "takeaways": [
+        "Focus only on what you can control.",
+        "Accept what you cannot change with grace.",
+        "Act according to nature and reason."
+      ]
+    },
+    {
+      "id": "the-alchemist-paulo-coelho",
+      "title": "The Alchemist",
+      "author": "Paulo Coelho",
+      "wikipediaTitle": "The Alchemist (Coelho book)",
+      "period": "1988 · Modern fiction",
+      "category": "discovery",
+      "hook": "When you really want something, the whole universe conspires to help you achieve it.",
+      "fallbackGist": "The Alchemist follows Santiago, a shepherd boy who dreams of finding treasure near the Egyptian pyramids. His journey becomes a quest for personal legend, guided by the Language of the World, and learning that the treasure we seek is often what we already possess within ourselves. The novel blends magic realism with spiritual guidance about following one's dreams.",
+      "accent": "sunshine",
+      "emoji": "✨",
+      "interpretation": "The book's core message—that the pursuit of our dreams aligns us with the universe's supporting forces—resonates because it frames desire as sacred rather than greedy. The treasure being 'within' reframes success as self-discovery rather than external achievement.",
+      "takeaways": [
+        "When you really want something, the universe conspires to help you achieve it.",
+        "Pay attention to the signs and omens along your path.",
+        "The greatest treasure is often what you already carry within yourself."
+      ]
+    },
+    {
+      "id": "atomic-habits-james-clear",
+      "title": "Atomic Habits",
+      "author": "James Clear",
+      "wikipediaTitle": "Atomic Habits",
+      "period": "2018 · Self-help",
+      "category": "science",
+      "hook": "Can tiny changes compound into remarkable results?",
+      "fallbackGist": "Atomic Habits reveals how small, seemingly insignificant decisions compound into extraordinary results or failure over time. James Clear distills fundamental laws of behavior change: make it obvious, make it attractive, make it easy, and make it satisfying. The system focuses on identity-based habits rather than outcome-based goals.",
+      "accent": "blue",
+      "emoji": "🔄",
+      "interpretation": "The genius of this book is shifting focus from goals (which are results-oriented) to systems (which are process-oriented). Most people fail not because they lack ambition, but because they optimize for the wrong things. True change comes from becoming the type of person who embodies your desired outcome.",
+      "takeaways": [
+        "Focus on systems, not just goals.",
+        "Small habits compound into remarkable results over time.",
+        "Change your identity to change your habits."
+      ]
+    },
+    {
+      "id": "man-search-for-meaning-viktor-frankel",
+      "title": "Man's Search for Meaning",
+      "author": "Viktor Frankl",
+      "wikipediaTitle": "Man's Search for Meaning",
+      "period": "1946 · Memoir / Psychology",
+      "category": "philosophy",
+      "hook": "Can finding purpose help us survive the un-survivable?",
+      "fallbackGist": "Viktor Frankl, a psychiatrist and Holocaust survivor, argues that humans are driven by a 'will to meaning.' Even in the concentration camps, he observed that those who found meaning in their suffering were more likely to survive. The book combines personal experience with psychological insight, introducing logotherapy as a meaning-centered approach to mental health.",
+      "accent": "lilac",
+      "emoji": "🕯️",
+      "interpretation": "Perhaps the most powerful aspect is Frankl's assertion that we cannot always control our circumstances, but we can control how we respond to them. This 'last of the human freedoms'—to choose one's attitude in any given set of circumstances—becomes a source of resilience available to everyone, not just concentration camp survivors.",
+      "takeaways": [
+        "He who has a why to live can bear almost any how.",
+        "Even in suffering, we retain the freedom to choose our attitude.",
+        "Finding meaning in suffering transforms it into achievement."
+      ]
+    },
+    {
+      "id": "the-power-of-now-eckhart-tolle",
+      "title": "The Power of Now",
+      "author": "Eckhart Tolle",
+      "wikipediaTitle": "The Power of Now",
+      "period": "1997 · Spirituality",
+      "category": "discovery",
+      "hook": "Can you live free from the burden of past and future?",
+      "fallbackGist": "Eckhart Tolle teaches that most human suffering stems from identification with the mind's constant chatter about past regret and future anxiety. The present moment is the only reality, and awakening to it frees us from psychological time. The book merges spiritual wisdom with psychological insight, guiding readers toward presence and away from ego-identified suffering.",
+      "accent": "sunshine",
+      "emoji": "☀️",
+      "interpretation": "The book's radical suggestion—that suffering arises from our mental time travel rather than our circumstances—is liberating if true. It suggests that peace is always available in the now, regardless of external conditions, which can feel either profoundly empowering or dismissive of real hardship.",
+      "takeaways": [
+        "The present moment is the only reality; past and future exist only in thought.",
+        "Awakening to the present frees us from ego-identified suffering.",
+        "You are not your thoughts; you are the awareness behind them."
+      ]
+    },
+    {
+      "id": "thinking-fast-and-slow-daniel-kahneman",
+      "title": "Thinking, Fast and Slow",
+      "author": "Daniel Kahneman",
+      "wikipediaTitle": "Thinking, Fast and Slow",
+      "period": "2011 · Psychology",
+      "category": "science",
+      "hook": "Can we overcome the cognitive biases that shape our decisions?",
+      "fallbackGist": "Nobel laureate Daniel Kahneman maps the two systems of thinking: System 1 (fast, intuitive, emotional) and System 2 (slow, deliberate, logical). He reveals the pervasive cognitive biases that influence our judgments and the remarkable difficulties we face in overcoming them. The book blends psychology, economics, and the science of decision-making.",
+      "accent": "coral",
+      "emoji": "📊",
+      "interpretation": "Kahneman's life work reveals that we are not the rational agents we imagine ourselves to be. The book's value lies not in providing 'tips to avoid bias'—which largely don't work—but in fostering humility about our intuitive judgments and creating structures (checklists, slow thinking) that compensate for our predictable irrationality.",
+      "takeaways": [
+        "System 1 thinks fast and System 2 thinks slowly.",
+        "Cognitive biases are pervasive and largely unconscious.",
+        "We can design structures to compensate for our irrationality."
+      ]
+    },
+    {
+      "id": "rich-dad-poor-dad-robert-kiyosaki",
+      "title": "Rich Dad Poor Dad",
+      "author": "Robert Kiyosaki",
+      "wikipediaTitle": "Rich Dad Poor Dad",
+      "period": "1997 · Finance",
+      "category": "discovery",
+      "hook": "What is the difference between assets and liabilities?",
+      "fallbackGist": "Rich Dad Poor Dad contrasts the financial teachings of two father figures—the author's own 'poor dad' (emphasis on formal education and job security) and his friend's 'rich dad' (emphasis on financial literacy, asset acquisition, and entrepreneurship). The book challenges conventional wisdom about home ownership as an asset and advocates for financial education as the path to independence.",
+      "accent": "saffron",
+      "emoji": "💰",
+      "interpretation": "The book's redefinition of assets (something that puts money in your pocket) versus liabilities (something that takes money out) reshapes how readers think about personal finance. Its central claim—that the rich don't work for money, but make money work for them—challenges the traditional employment mindset fundamentally.",
+      "takeaways": [
+        "An asset puts money in your pocket; a liability takes money out.",
+        "Financial literacy is essential for independence.",
+        "The rich don't work for money; they make money work for them."
+      ]
+    },
+    {
+      "id": "the-subtle-art-of-not-giving-a-f*ck-mark-manson",
+      "title": "The Subtle Art of Not Giving a F*ck",
+      "author": "Mark Manson",
+      "wikipediaTitle": "The Subtle Art of Not Giving a F*ck",
+      "period": "2016 · Self-help",
+      "category": "philosophy",
+      "hook": "Is it actually good to not try so hard?",
+      "fallbackGist": "Mark Manson argues that the positive thinking movement has oversold the idea that we can be happy about everything. Instead, he embraces the value of negativity—confronting limitations, accepting responsibility, and choosing what truly matters. The counterintuitive thesis is that by caring less about everything, we can care more about what actually matters.",
+      "accent": "pink",
+      "emoji": "📚",
+      "interpretation": "Manson's framework reframes the goal of life not as 'being happy about everything' but as 'suffering well.' By being honest about what sucks and choosing our struggles intentionally, we avoid the exhausting pursuit of endless positivity. The book's humor makes philosophical rigor accessible without diluting it.",
+      "takeaways": [
+        "Accept responsibility for your own life.",
+        "Be comfortable with being different if you have to be.",
+        "Focus your limited caring on what truly matters."
+      ]
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 import knowledgeBase from '../knowledge-base/history.json' with { type: 'json' };
+import philosophyKnowledgeBase from '../knowledge-base/philosophy.json' with { type: 'json' };
+import booksKnowledgeBase from '../knowledge-base/books.json' with { type: 'json' };
 import bundledArchive from '../data/report-archive.json' with { type: 'json' };
 import bundledGenerated from '../knowledge-base/generated.json' with { type: 'json' };
 import bundledGenState from '../knowledge-base/generation-state.json' with { type: 'json' };
@@ -31,12 +33,38 @@ try {
   }
 } catch { /* .env is optional; production secrets come from the host environment */ }
 
-const KNOWLEDGE_BASES = { history: knowledgeBase };
+const KNOWLEDGE_BASES = { history: knowledgeBase, philosophy: philosophyKnowledgeBase, books: booksKnowledgeBase };
 const DEFAULT_TTL = Math.max(60, Number(process.env.CURIO_CACHE_SECONDS || 1800));
 const MAX_AI_CHARS = Math.max(4000, Number(process.env.CURIO_MAX_AI_SOURCE_CHARS || 26000));
 const SITE_NAME = (process.env.CURIO_SITE_NAME || 'Curio').replace(/[^a-z0-9 _-]/gi, '').trim() || 'Curio';
 const USER_AGENT = `${SITE_NAME}/1.1 (open-knowledge reader; contact: ${process.env.CURIO_CONTACT_EMAIL || 'set-CURIO_CONTACT_EMAIL'})`;
-const CATEGORIES = ['all', 'history', 'science', 'world', 'india', 'sports', 'discovery'];
+const CATEGORIES = ['all', 'history', 'science', 'world', 'india', 'sports', 'discovery', 'philosophy', 'books'];
+
+// Books endpoint handler
+export function handleBooksRequest(url) {
+  const interests = url.searchParams.getAll('interest') || [];
+  const allBooks = booksKnowledgeBase.items || [];
+
+  // Filter by interests if provided
+  let filteredBooks = allBooks;
+  if (interests.length > 0) {
+    filteredBooks = allBooks.filter(book =>
+      interests.some(interest =>
+        book.category?.toLowerCase().includes(interest.toLowerCase()) ||
+        book.title?.toLowerCase().includes(interest.toLowerCase())
+      )
+    );
+  }
+
+  // Return limited set of books
+  const resultBooks = filteredBooks.slice(0, 10);
+
+  return {
+    status: 200,
+    body: { books: resultBooks },
+    headers: { 'Content-Type': 'application/json' }
+  };
+}
 
 export function stripHtml(input = '') {
   return decodeEntities(String(input)
@@ -805,6 +833,10 @@ export async function handleFeedRequest(url, headers = new Headers(), options = 
       latencyMs: getMetricsSnapshot().latencyMs,
       generatedAt: new Date().toISOString()
     });
+  }
+
+  if (action === 'books') {
+    return handleBooksRequest(url);
   }
 
   if (action === 'entitlements') {

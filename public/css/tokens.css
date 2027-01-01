@@ -32,5 +32,11 @@ body { background: var(--paper); color: var(--ink); overflow: hidden; }
 button, input { font: inherit; }
 button { color: inherit; }
 a { color: inherit; }
-::selection { background: #ffe474; color: var(--ink); }
-:focus-visible { outline: 3px solid #2678e8; outline-offset: 3px; }
+::selection { background: var(--yellow); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--accent-primary); outline-offset: 3px; }
+
+/* Interest label styles for onboarding */
+.interest-label { display: block; margin: 8px 0; }
+.interest-label input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; margin-right: 8px; }
+.interest-label span { font-size: 14px; color: var(--ink); cursor: pointer; }
+.interest-label input[type="checkbox"]:checked + span { color: var(--accent-primary); }

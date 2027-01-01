@@ -12,6 +12,14 @@ const reelCounter = $('#reelCounter');
 const prevReelButton = $('#prevReel');
 const nextReelButton = $('#nextReel');
 
+// Onboarding state
+const onboardingState = {
+  hasVisited: localStorage.getItem('qrio.hasVisited') === 'true',
+  onboardingCompleted: localStorage.getItem('qrio.onboardingCompleted') === 'true',
+  selectedInterests: JSON.parse(localStorage.getItem('qrio.selectedInterests') || '[]'),
+  completedBooks: JSON.parse(localStorage.getItem('qrio.completedBooks') || '[]')
+};
+
 const state = {
   category: 'all',
   savedMode: false,
@@ -23,7 +31,11 @@ const state = {
   aiEnabled: false,
   entitlements: null,
   accountUser: null,
-  seenIds: new Set(getSeenReelIds())
+  seenIds: new Set(getSeenReelIds()),
+  currentBook: null,
+  currentChapter: 0,
+  currentSegment: 0,
+  books: []
 };
 
 const readModal = $('#readModal');
@@ -416,8 +428,66 @@ nextReelButton?.addEventListener('click', () => scrollToReel(state.activeIndex +
 
 $('#topicNav').addEventListener('click', (event) => {
   const tab = event.target.closest('[data-category]');
-  if (tab) loadCategory(tab.dataset.category);
+  if (tab) {
+    const category = tab.dataset.category;
+    if (category === 'books') {
+      showBooksInterestSelection();
+    } else {
+      loadCategory(category);
+    }
+  }
 });
+
+// Initialize topic tabs on load
+function initTopicTabs() {
+  const topicTabs = document.querySelectorAll('[data-category]');
+  topicTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const category = tab.dataset.category;
+      // Update active state
+      topicTabs.forEach((t) => t.classList.remove('is-active'));
+      tab.classList.add('is-active');
+    });
+  });
+}
+
+// Add philosophy and books to topic tabs if they exist
+document.addEventListener('DOMContentLoaded', () => {
+  const topicNav = $('#topicNav');
+  if (topicNav) {
+    // Add philosophy tab if not already present
+    if (!document.querySelector('[data-category="philosophy"]')) {
+      const philosophyTab = document.createElement('button');
+      philosophyTab.type = 'button';
+      philosophyTab.className = 'topic-tab';
+      philosophyTab.dataset.category = 'philosophy';
+      philosophyTab.setAttribute('role', 'tab');
+      philosophyTab.setAttribute('aria-controls', 'reelFeed');
+      philosophyTab.tabIndex = 0;
+      philosophyTab.innerHTML = '<span>💭</span> Philosophy';
+      topicNav.appendChild(philosophyTab);
+    }
+    // Add books tab if not already present
+    if (!document.querySelector('[data-category="books"]')) {
+      const booksTab = document.createElement('button');
+      booksTab.type = 'button';
+      booksTab.className = 'topic-tab';
+      booksTab.dataset.category = 'books';
+      booksTab.setAttribute('role', 'tab');
+      booksTab.setAttribute('aria-controls', 'reelFeed');
+      booksTab.tabIndex = 0;
+      booksTab.innerHTML = '<span>📚</span> Books';
+      topicNav.appendChild(booksTab);
+    }
+    initTopicTabs();
+  }
+});
+
+// Book interest categories (10 topics)
+const bookInterestCategories = [
+  'History', 'Science', 'Philosophy', 'Psychology', 'Mathematics',
+  'Art', 'Technology', 'Sports', 'Literature', 'Travel'
+];
 $('#savedToggle').addEventListener('click', () => state.savedMode ? loadCategory('all') : loadSaved());
 
 function showAccountMessage(message = '') {
@@ -613,7 +683,581 @@ initializeAccount(({ user, bookmarks, error, uid }) => {
   showAccountMessage(`Firebase initialization failed: ${error.message}`);
 });
 
-function setAccountControlsEnabled(enabled) {
+function initOnboarding() {
+  // Check if this is first visit
+  if (onboardingState.hasVisited) {
+    $('#onboardingModal').hidden = true;
+    return;
+  }
+
+  // Mark as visited
+  localStorage.setItem('qrio.hasVisited', 'true');
+
+  // Show onboarding modal
+  $('#onboardingModal').showModal();
+
+  // Initialize interest checkboxes
+  const interestCategories = [
+    'History', 'Science', 'Philosophy', 'Psychology', 'Mathematics',
+    'Art', 'Technology', 'Sports', 'Literature', 'Travel'
+  ];
+
+  const interestCheckboxes = $('#interestCheckboxes');
+  interestCategories.forEach((category, index) => {
+    const label = document.createElement('label');
+    label.className = 'interest-label';
+    label.innerHTML = `
+      <input type="checkbox" class="interest-checkbox" data-category="${category}" id="interest-${index}" ${onboardingState.selectedInterests.includes(category) ? 'checked' : ''}>
+      <span>${category}</span>
+    `;
+    interestCheckboxes.appendChild(label);
+  });
+
+  // Handle skip button
+  $('#interestSkipBtn').onclick = () => {
+    localStorage.setItem('qrio.onboardingCompleted', 'true');
+    localStorage.setItem('qrio.selectedInterests', JSON.stringify([]));
+    $('#onboardingModal').close();
+    loadCategory('all');
+  };
+
+  // Handle sign in
+  $('#onboardingGoogleSignIn').onclick = async () => {
+    try {
+      await signInWithGoogle();
+      closeDialog($('#onboardingModal'));
+      showInterestSelection();
+    } catch (error) {
+      $('#onboardingMessage').textContent = error.message || 'Google sign-in failed. Please try again.';
+    }
+  };
+
+  $('#onboardingForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $('#onboardingEmail').value.trim();
+    const password = $('#onboardingPassword').value;
+    try {
+      await signInWithEmail(email, password);
+      closeDialog($('#onboardingModal'));
+      showInterestSelection();
+    } catch (error) {
+      $('#onboardingMessage').textContent = error.message || 'Sign in failed. Please try again.';
+    }
+  };
+
+  $('#onboardingModeToggle').onclick = () => {
+    const registering = $('#onboardingForm').dataset.mode !== 'register';
+    $('#onboardingForm').dataset.mode = registering ? 'register' : 'signin';
+    $('#onboardingSubmit').textContent = registering ? 'Create account' : 'Sign in with email';
+    $('#onboardingPassword').autocomplete = registering ? 'new-password' : 'current-password';
+    $('#onboardingModeToggle').textContent = registering ? 'I already have an account' : 'Create a new account';
+  };
+}
+
+function showInterestSelection() {
+  $('#onboardingModal').hidden = false;
+  $('#onboardingModal').innerHTML = '';
+
+  // Show interest selection section
+  const interestCategories = [
+    'History', 'Science', 'Philosophy', 'Psychology', 'Mathematics',
+    'Art', 'Technology', 'Sports', 'Literature', 'Travel'
+  ];
+
+  const selected = JSON.parse(localStorage.getItem('qrio.selectedInterests') || '[]');
+
+  const interestHTML = interestCategories.map((category, index) => {
+    const checked = selected.includes(category) ? 'checked' : '';
+    return `<label class="interest-label">
+      <input type="checkbox" class="interest-checkbox" data-category="${category}" id="interest-${index}" ${checked}>
+      <span>${category}</span>
+    </label>`;
+  }).join('');
+
+  $('#onboardingModal').innerHTML = `
+    <div class="modal-topline">
+      <span class="modal-eyebrow">CHOOSE INTERESTS</span>
+      <button class="modal-close" data-close="onboardingModal" aria-label="Close">×</button>
+    </div>
+    <h2>Select your interests</h2>
+    <p>Choose at least one topic you're curious about:</p>
+    <div id="interestCheckboxes">${interestHTML}</div>
+    <button class="account-google" id="interestSkipBtn" type="button">Skip (show mix of all)</button>
+  `;
+
+  // Re-attach event listeners
+  document.querySelectorAll('.interest-checkbox').forEach(checkbox => {
+    checkbox.onchange = () => updateInterestState();
+  });
+
+  $('#interestSkipBtn').onclick = () => {
+    localStorage.setItem('qrio.onboardingCompleted', 'true');
+    localStorage.setItem('qrio.selectedInterests', JSON.stringify([]));
+    $('#onboardingModal').close();
+    loadCategory('all');
+  };
+
+  $('#onboardingModal').showModal();
+}
+
+function updateInterestState() {
+  const checkboxes = document.querySelectorAll('.interest-checkbox');
+  const selected = Array.from(checkboxes)
+    .filter(cb => cb.checked)
+    .map(cb => cb.dataset.category);
+
+  localStorage.setItem('qrio.selectedInterests', JSON.stringify(selected));
+
+  // If all 10 are selected, auto-complete
+  if (selected.length === 10) {
+    localStorage.setItem('qrio.onboardingCompleted', 'true');
+    $('#onboardingModal').close();
+    loadCategory('all');
+  }
+}
+
+// Show book interest selection after Google sign-in
+function showBooksInterestSelection() {
+  const selected = JSON.parse(localStorage.getItem('qrio.selectedInterests') || '[]');
+
+  const interestHTML = bookInterestCategories.map((category, index) => {
+    const checked = selected.includes(category) ? 'checked' : '';
+    return `<label class="interest-label">
+      <input type="checkbox" class="interest-checkbox" data-category="${category}" id="book-interest-${index}" ${checked}>
+      <span>${category}</span>
+    </label>`;
+  }).join('');
+
+  $('#onboardingModal').innerHTML = `
+    <div class="modal-topline">
+      <span class="modal-eyebrow">SELECT BOOK INTERESTS</span>
+      <button class="modal-close" data-close="onboardingModal" aria-label="Close">×</button>
+    </div>
+    <h2>Choose book topics</h2>
+    <p>Select at least one topic to see relevant book suggestions:</p>
+    <div id="interestCheckboxes">${interestHTML}</div>
+    <button class="account-google" id="interestSkipBtn" type="button">Skip (show all books)</button>
+  `;
+
+  // Re-attach event listeners
+  document.querySelectorAll('.interest-checkbox').forEach(checkbox => {
+    checkbox.onchange = () => updateBookInterestState();
+  });
+
+  $('#interestSkipBtn').onclick = () => {
+    localStorage.setItem('qrio.onboardingCompleted', 'true');
+    localStorage.setItem('qrio.selectedInterests', JSON.stringify([]));
+    $('#onboardingModal').close();
+    loadBooksFeed();
+  };
+
+  $('#onboardingModal').showModal();
+}
+
+function updateBookInterestState() {
+  const checkboxes = document.querySelectorAll('.interest-checkbox');
+  const selected = Array.from(checkboxes)
+    .filter(cb => cb.checked)
+    .map(cb => cb.dataset.category);
+
+  localStorage.setItem('qrio.selectedInterests', JSON.stringify(selected));
+
+  // If all 10 are selected, auto-complete
+  if (selected.length === 10) {
+    localStorage.setItem('qrio.onboardingCompleted', 'true');
+    $('#onboardingModal').close();
+    loadBooksFeed();
+  }
+}
+
+// Load books based on selected interests
+async function loadBooksFeed(category = 'all') {
+  // Show loading state
+  feedElement.innerHTML = renderSkeletonReel();
+  reelCounter.hidden = true;
+  if (prevReelButton) prevReelButton.disabled = true;
+  if (nextReelButton) nextReelButton.disabled = true;
+  $('#progressFill').style.width = '0%';
+
+  // Get selected interests or use all
+  const selectedInterests = JSON.parse(localStorage.getItem('qrio.selectedInterests') || '[]');
+
+  // Fetch books from knowledge base based on interests
+  const books = await fetchBooksByInterests(selectedInterests);
+
+  state.books = books;
+  renderBooks(books);
+}
+
+// Fetch books by interests from the knowledge base
+async function fetchBooksByInterests(interests) {
+  // Import knowledge base files and filter by interests
+  const categories = ['philosophy', 'science', 'history', 'discovery'];
+  const allBooks = [];
+
+  // Read from existing books.json
+  try {
+    const booksResponse = await fetch('/api/feed?action=books');
+    if (booksResponse.ok) {
+      const data = await booksResponse.json();
+      allBooks.push(...(data.books || []));
+    }
+  } catch (e) {
+    console.error('Failed to fetch books:', e);
+  }
+
+  // Filter by interests
+  if (interests && interests.length > 0) {
+    return allBooks.filter(book =>
+      interests.some(interest =>
+        book.category?.toLowerCase().includes(interest.toLowerCase()) ||
+        book.title?.toLowerCase().includes(interest.toLowerCase())
+      )
+    );
+  }
+
+  return allBooks;
+}
+
+// Render books as reels
+function renderBooks(books) {
+  if (!books || books.length === 0) {
+    feedElement.innerHTML = `
+      <section class="empty-state">
+        <div class="empty-badge" aria-hidden="true">📚</div>
+        <p class="empty-kicker">No books found</p>
+        <h1>No books match your interests</h1>
+        <p>Try selecting different interests or skip to see all available books.</p>
+        <div class="empty-actions">
+          <button type="button" id="backToAllFeeds">Back to Feed</button>
+        </div>
+      </section>
+    `;
+    return;
+  }
+
+  feedElement.innerHTML = books.map((book, index) => renderBookReel(book, index)).join('');
+  updateProgress();
+
+  // Add click handlers for book reels
+  document.querySelectorAll('.book-reel').forEach((reel, i) => {
+    reel.onclick = () => openBook(reel.dataset.bookId, i);
+  });
+}
+
+function renderBookReel(book, index) {
+  const category = book.category || 'Discovery';
+  const stickerMap = {
+    history: ['🕰️', '📜'],
+    science: ['🔬', '⚗️'],
+    philosophy: ['💭', '📖'],
+    psychology: ['🧠', '📘'],
+    mathematics: ['🧮', '📐'],
+    art: ['🎨', '🖼️'],
+    technology: ['💻', '⚙️'],
+    sports: ['⚽', '🏆'],
+    literature: ['📚', '🖋️'],
+    travel: ['🗺️', '✈️']
+  };
+
+  const stickers = stickerMap[category] || ['📖', '🔍'];
+  const sticker = stickers[index % stickers.length];
+
+  return `<article class="reel book-reel" data-book-id="${book.id}" aria-label="${book.title}" style="border-left: 4px solid var(--accent-${index % 6})">
+    <div class="reel-number" aria-hidden="true">Book ${index + 1}</div>
+    <div class="reel-copy">
+      <div class="reel-topline"><span class="reel-category">${category}</span></div>
+      <h1 class="reel-title">${escapeHtml(book.title)}</h1>
+      <p class="reel-hook">${escapeHtml(book?.hook || 'Discover this book')}</p>
+      <p class="reel-gist">${escapeHtml(book?.fallbackGist || 'A curated book suggestion')}</p>
+    </div>
+    <div class="reel-art" aria-hidden="true">
+      <div class="art-orbit"></div>
+      <div class="art-frame">
+        <img class="lazy-load art-image" data-src="/placeholder-book-cover.jpg" alt="Cover for ${escapeHtml(book.title)}" loading="lazy" referrerpolicy="no-referrer">
+        <span class="art-index">CURIO / BK</span>
+        <span class="art-lettering">Qrio</span>
+      </div>
+      <span class="art-sticker">${sticker}</span>
+    </div>
+    <aside class="reel-action-rail" aria-label="Book actions">
+      <button class="rail-action" type="button" data-action="read-book" data-id="${escapeHtml(book.id)}" aria-label="Read this book">Read <span>📖</span></button>
+    </aside>
+  </article>`;
+}
+
+function openBook(bookId, bookIndex) {
+  const book = state.books.find(b => b.id === bookId) || state.books[bookIndex];
+  if (!book) return;
+
+  state.currentBook = book;
+  state.currentChapter = 0;
+  state.currentSegment = 0;
+
+  // Hide feed, show book reader
+  feedElement.style.display = 'none';
+  $('#congratsModal').hidden = true;
+
+  // Render the book reels
+  renderBookChapters(book);
+
+  // Show navigation
+  if (prevReelButton) prevReelButton.style.display = 'block';
+  if (nextReelButton) nextReelButton.style.display = 'block';
+
+  // Update progress
+  updateProgress();
+}
+
+function renderBookChapters(book) {
+  // Generate chapters based on book content
+  const chapterCount = Math.min(book.chapters || 5, 8); // variable chapters based on book length
+  const chapters = [];
+
+  for (let i = 0; i < chapterCount; i++) {
+    const segmentCount = Math.floor(Math.random() * 2) + 2; // 2-3 segments per chapter
+    chapters.push({
+      id: `chapter-${i}`,
+      title: `Chapter ${i + 1}: ${getChapterTitle(book, i)}`,
+      segments: generateChapterSegments(book, i, segmentCount)
+    });
+  }
+
+  state.books = [...state.books, { ...book, chapters }];
+  renderBookReelViewer(chapters);
+}
+
+function getChapterTitle(book, chapterIndex) {
+  const titles = {
+    'Meditations': ['Self-Reflection', 'Leadership', 'Mortality', 'Virtue', 'Nature'],
+    'The Alchemist': ['The Personal Legend', 'The Language of the World', 'Fear', 'Miracles', 'The Soul of the World'],
+    'Atomic Habits': ['The Foundation', 'The 4 Laws', 'Making it Stick', 'Identity Change'],
+    'Man\'s Search for Meaning': ['Experiences in a Concentration Camp', 'Freedom, Responsibility, Meaning', 'The Last Human Freedom'],
+    'Thinking, Fast and Slow': ['The Two Systems', 'Heuristics and Biases', 'Overcoming Errors', 'Choice Architecture']
+  };
+
+  const bookTitle = book.title || '';
+  if (titles[bookTitle] && titles[bookTitle][chapterIndex]) {
+    return titles[bookTitle][chapterIndex];
+  }
+  return `Chapter ${chapterIndex + 1}`;
+}
+
+function generateChapterSegments(book, chapterIndex, segmentCount) {
+  const segments = [];
+  const hook = book.hook || 'Discover key insights';
+
+  for (let i = 0; i < segmentCount; i++) {
+    segments.push({
+      id: `segment-${chapterIndex}-${i}`,
+      title: `Segment ${i + 1}`,
+      content: generateSegmentContent(book, chapterIndex, i, hook)
+    });
+  }
+
+  return segments;
+}
+
+function generateSegmentContent(book, chapterIndex, segmentIndex, hook) {
+  // Generate varied but relevant content based on the book
+  const bookTitle = book.title || '';
+
+  const contentMap = {
+    'Meditations': [
+      "Remember you will die. This awareness helps you prioritize what truly matters in life.",
+      "You have power over your mind - not outside events. Realize this, and you will find strength.",
+      "The best revenge is to be unlike him who performed the injury.",
+      "When you arise in the morning think of what a privilege it is to be alive."
+    ],
+    'The Alchemist': [
+      "When you want something, all the universe conspires in helping you to achieve it.",
+      "And, when you really want something, you can fail. It's a part of the process.",
+      "Everyone seems to have a clear idea of how other people should lead their lives, but none about his or her own.",
+      "The simple things are also the most extraordinary things, and only the wise can see them."
+    ],
+    'Atomic Habits': [
+      "Habits are the compound interest of self-improvement. The effects of your habits multiply as you repeat them.",
+      "You do not rise to the level of your goals. You fall to the level of your systems.",
+      "Never miss twice. If you miss one day, try to get back on track immediately.",
+      "Change your environment and you will change your behavior."
+    ],
+    'Man\'s Search for Meaning': [
+      "He who has a why to live can bear almost any how.",
+      "Everything can be taken from a man but one thing: the last of the human freedoms - to choose one's attitude in any given set of circumstances.",
+      "When we are no longer able to change a situation, we are challenged to change ourselves.",
+      "Life ultimately means taking the responsibility to find the right answer to its problems and to fulfill the tasks which it constantly sets for each individual."
+    ],
+    'Thinking, Fast and Slow': [
+      "The confidence that individuals have in their own judgments is not a guarantee that those judgments are correct.",
+      "A reliable way to make people believe in falsehoods is to repeat them often, because familiarity is not easily distinguished from truth.",
+      "If you change the way you look at things, the things you look at change.",
+      "The premise of System 1 is that it functions automatically and rapidly, with little or no effort and no sense of voluntary control."
+    ]
+  };
+
+  const contents = contentMap[bookTitle];
+  if (contents && contents[segmentIndex]) {
+    return contents[segmentIndex];
+  }
+
+  // Generic fallback
+  return `${hook}. This segment explores a key insight from the book that helps you understand its core message and apply it to your life.`;
+}
+
+// Render book reel viewer with chapters
+function renderBookReelViewer(chapters) {
+  feedElement.innerHTML = chapters.map((chapter, chapterIndex) => `
+    <div class="chapter-section" id="chapter-${chapterIndex}" data-chapter="${chapterIndex}">
+      <div class="chapter-header">
+        <h2>${escapeHtml(chapter.title)}</h2>
+        <span class="chapter-nav">
+          <button class="chapter-prev" ${chapterIndex === 0 ? 'disabled' : ''}>&lt; Prev</button>
+          <span>of ${chapters.length}</span>
+          <button class="chapter-next" ${chapterIndex === chapters.length - 1 ? 'disabled' : ''}>Next &gt;</button>
+        </span>
+      </div>
+      <div class="chapter-content">
+        ${chapter.segments.map((segment, segmentIndex) => `
+          <div class="chapter-segment" data-segment="${segmentIndex}">
+            <div class="segment-header">
+              <h3>${escapeHtml(segment.title)}</h3>
+              <button class="segment-expand" aria-expanded="false">Expand</button>
+            </div>
+            <div class="segment-content">
+              ${escapeHtml(segment.content)}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // Add event listeners for chapter navigation
+  document.querySelectorAll('.chapter-prev').forEach((btn, i) => {
+    btn.onclick = () => navigateChapter(-1);
+  });
+  document.querySelectorAll('.chapter-next').forEach((btn, i) => {
+    btn.onclick = () => navigateChapter(1);
+  });
+
+  // Add segment expand listeners
+  document.querySelectorAll('.segment-expand').forEach((btn, i) => {
+    btn.onclick = (e) => toggleSegment(e.target);
+  });
+}
+
+function navigateChapter(direction) {
+  const currentChapterEl = document.querySelector('.chapter-section.chapter-active');
+  if (!currentChapterEl) return;
+
+  let targetIndex = parseInt(currentChapterEl.dataset.chapter);
+
+  // Wrap around
+  if (direction === -1) {
+    targetIndex = (targetIndex - 1 + state.books[0].chapters.length) % state.books[0].chapters.length;
+  } else {
+    targetIndex = (targetIndex + 1) % state.books[0].chapters.length;
+  }
+
+  const targetChapterEl = document.getElementById(`chapter-${targetIndex}`);
+  if (targetChapterEl) {
+    currentChapterEl.classList.remove('chapter-active');
+    targetChapterEl.classList.add('chapter-active');
+    // Scroll to chapter
+    targetChapterEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function toggleSegment(button) {
+  const segmentContent = button.nextElementSibling;
+  const isExpanded = segmentContent.classList.toggle('expanded');
+  button.setAttribute('aria-expanded', isExpanded);
+  button.textContent = isExpanded ? 'Collapse' : 'Expand';
+}
+
+// Show congratulations screen when book is complete
+function showCongratulations() {
+  // Check if all chapters/segments are complete
+  const totalSegments = state.books.reduce((sum, book) => sum + book.chapters.reduce((s, ch) => s + ch.segments.length, 0), 0);
+  const completedSegments = state.completedBooks.reduce((sum, bookTitle) => {
+    const book = state.books.find(b => b.title === bookTitle);
+    return book ? sum + book.chapters.reduce((s, ch) => s + ch.segments.length, 0) : sum;
+  }, 0);
+
+  if (completedSegments >= totalSegments) {
+    $('#congratsModal').hidden = false;
+    $('#congratsModal').showModal();
+
+    // Create shareable image
+    createShareImage();
+  }
+}
+
+function createShareImage() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 800;
+  canvas.height = 600;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#fff9ec';
+  ctx.fillRect(0, 0, 800, 600);
+
+  // Title
+  ctx.fillStyle = '#182333';
+  ctx.font = 'bold 32px Inter';
+  ctx.fillText('Qrio - Book Completed!', 20, 50);
+
+  // Book title
+  ctx.fillStyle = '#6f7c8e';
+  ctx.font = '20px Inter';
+  const bookTitle = state.currentBook ? state.currentBook.title : 'A Book';
+  ctx.fillText(` "${bookTitle}"`, 20, 90);
+
+  // Share link
+  const shareUrl = window.location.origin + '/?reel=completed';
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '14px Inter';
+  ctx.fillText(`Share: ${shareUrl}`, 20, 130);
+
+  // Congrats message
+  ctx.fillStyle = '#ff6b6b';
+  ctx.font = 'bold 24px Inter';
+  ctx.fillText('Congratulations!', 20, 180);
+
+  // Convert to image and display
+  const image = new Image();
+  image.src = canvas.toDataURL('image/jpeg');
+  image.onload = () => {
+    const imageContainer = $('#congratsImage');
+    imageContainer.innerHTML = '';
+    imageContainer.appendChild(image);
+  };
+}
+
+// Initialize interest checkboxes after Google sign-in
+document.addEventListener('DOMContentLoaded', () => {
+  initOnboarding();
+  initTopicTabs();
+});
+
+// Handle congratrations share button
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'shareCongratsBtn') {
+    createShareImage();
+    // Trigger share
+    if (navigator.share) {
+      navigator.share({
+        title: 'Finished a book in Qrio!',
+        text: `I just completed reading "${state.currentBook?.title}" in Qrio. Highly recommended!`,
+        url: window.location.origin + '/'
+      }).then(() => {
+        toast('Shared successfully!');
+      });
+    }
+    $('#congratsModal').close();
+  }
+});
   $('#accountSignedOut').querySelectorAll('input, button').forEach((control) => { control.disabled = !enabled; });
   $('#accountSetupNote').hidden = enabled;
 }

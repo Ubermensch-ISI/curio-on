@@ -120,6 +120,10 @@ export function renderReel(item, index) {
   const serial = String(getReelNumber(item.id) || index + 1).padStart(2, '0');
   const displayDate = date ? `<span class="reel-date">${escapeHtml(date)}</span>` : '';
 
+  // Interpretation field for book reels
+  const interpretation = item.interpretation || '';
+  const hasInterpretation = Boolean(interpretation);
+
   return `<article class="reel" data-reel-id="${escapeHtml(item.id)}" data-accent="${accent}" aria-label="${title}">
     <div class="reel-number" aria-hidden="true">${serial}</div>
     <div class="reel-copy">
@@ -127,6 +131,7 @@ export function renderReel(item, index) {
       <h1 class="reel-title">${title}<span class="title-mark">.</span></h1>
       <p class="reel-hook">${hook}</p>
       <p class="reel-gist">${gist}</p>
+      ${hasInterpretation ? `<p class="reel-interpretation">${escapeHtml(interpretation)}</p>` : ''}
       ${chips ? `<div class="reel-takeaways">${chips}</div>` : ''}
       ${headlineOnly ? '<span class="headline-only-note">Headline only · open source for details</span>' : ''}
       <div class="reel-bottom">

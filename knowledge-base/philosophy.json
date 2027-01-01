@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "subject": "Philosophy",
+  "description": "Curated philosophical topics, movements, and concepts with Wikipedia integration. Each entry generates a learning reel with hook, gist, and takeaways.",
+  "items": [
+    {
+      "id": "existentialism",
+      "title": "Existentialism",
+      "wikipediaTitle": "Existentialism",
+      "period": "19th-20th century · Europe",
+      "hook": "What does it mean to exist in a world without inherent purpose?",
+      "fallbackGist": "Existentialism is a philosophical movement that emphasizes individual freedom, choice, and existence. Key figures include Søren Kierkegaard, Friedrich Nietzsche, Jean-Paul Sartre, and Simone de Beauvoir. It explores questions of meaning, authenticity, and the human condition.",
+      "accent": "lilac",
+      "emoji": "💭"
+    },
+    {
+      "id": "stoicism",
+      "title": "Stoicism",
+      "wikipediaTitle": "Stoicism",
+      "period": "Ancient Greece · 3rd century BCE",
+      "hook": "Can wisdom help us remain calm in the face of adversity?",
+      "fallbackGist": "Stoicism is an ancient Greek philosophy founded by Zeno of Citium. It teaches that virtue is the highest good and that we should focus on what we can control while accepting what we cannot. Key figures include Seneca, Epictetus, and Marcus Aurelius. It emphasizes inner resilience and rationality.",
+      "accent": "mint",
+      "emoji": "🪷"
+    },
+    {
+      "id": "utilitarianism",
+      "title": "Utilitarianism",
+      "wikipediaTitle": "Utilitarianism",
+      "period": "18th-19th century · Britain",
+      "hook": "What if the moral choice is simply the one that helps the most people?",
+      "fallbackGist": "Utilitarianism is a family of normative ethical theories that argues the best action is the one that maximizes utility. Developed by Jeremy Bentham and John Stuart Mill, it evaluates actions based on their consequences and the happiness they produce for the greatest number of people.",
+      "accent": "coral",
+      "emoji": "📊"
+    },
+    {
+      "id": "nihilism",
+      "title": "Nihilism",
+      "wikipediaTitle": "Nihilism",
+      "period": "19th century · Europe",
+      "hook": "Does anything matter, or is all meaning an illusion?",
+      "fallbackGist": "Nihilism is a philosophical viewpoint that denies or lacks belief in the existence of any objective basis for truth, morality, or meaning. It comes in several forms: moral nihilism (no moral truths), existential nihilism (no meaning in life), and epistemic nihilism (no knowledge is possible).",
+      "accent": "pink",
+      "emoji": "💔"
+    },
+    {
+      "id": "rationalism",
+      "title": "Rationalism",
+      "wikipediaTitle": "Rationalism",
+      "period": "17th-18th century · Europe",
+      "hook": "Can reason alone discover truth without sensory experience?",
+      "fallbackGist": "Rationalism is the epistemological view that regards reason as the chief source and test of knowledge. Associated with Descartes, Spinoza, and Leibniz, it holds that reality has an logical structure accessible to rational intuition and deduction, independent of sensory experience.",
+      "accent": "blue",
+      "emoji": "🧠"
+    },
+    {
+      "id": "empiricism",
+      "title": "Empiricism",
+      "wikipediaTitle": "Empiricism",
+      "period": "17th-18th century · Britain",
+      "hook": "Is all knowledge ultimately derived from sensory experience?",
+      "fallbackGist": "Empiricism is a theory of knowledge which states that knowledge comes primarily from sensory experience. It is one of several competing theories of epistemology, alongside rationalism and skepticism. Key figures include John Locke, George Berkeley, and David Hume, who argued that the mind at birth is a blank slate.",
+      "accent": "sunshine",
+      "emoji": "👁️"
+    },
+    {
+      "id": "virtue-ethics",
+      "title": "Virtue Ethics",
+      "wikipediaTitle": "Virtue ethics",
+      "period": "Ancient Greece · Classical",
+      "hook": "What makes a good person, rather than a good action?",
+      "fallbackGist": "Virtue ethics emphasizes the role of character and virtue in moral philosophy rather than either doing one's duty or acting in order to bring about good consequences. It traces its roots to Plato and Aristotle, who argued that cultivating excellent character traits leads to eudaimonia (flourishing or happiness).",
+      "accent": "lilac",
+      "emoji": "🌟"
+    },
+    {
+      "id": "phenomenology",
+      "title": "Phenomenology",
+      "wikipediaTitle": "Phenomenology",
+      "period": "20th century · Europe",
+      "hook": "How do experiences appear to consciousness from a first-person perspective?",
+      "fallbackGist": "Phenomenology is a philosophical movement founded by Edmund Husserl that studies structures of consciousness as experienced from the first-person point of view. It brackets assumptions about the external world to describe experience purely as it appears, influencing existentialism, hermeneutics, and cognitive science.",
+      "accent": "coral",
+      "emoji": "🌀"
+    },
+    {
+      "id": "nihilism-existential",
+      "title": "Existential Nihilism",
+      "wikipediaTitle": "Existential nihilism",
+      "period": "20th century · Philosophy",
+      "hook": "If life has no intrinsic meaning, how should we live?",
+      "fallbackGist": "Existential nihilism is the philosophical theory that life has no intrinsic meaning or value. It suggests that each individual must create their own meaning and values in a world devoid of any inherent purpose, a theme explored by Camus, Sartre, and other existentialist thinkers.",
+      "accent": "pink",
+      "emoji": "⚖️"
+    },
+    {
+      "id": "dualism",
+      "title": "Mind-Body Dualism",
+      "wikipediaTitle": "Mind-body dualism",
+      "period": "17th century · Europe",
+      "hook": "Are mind and body fundamentally separate substances?",
+      "fallbackGist": "Mind-body dualism is the view in philosophy of mind that mental phenomena are non-physical, or that the mind and body are distinct and separable. Most famously defended by René Descartes, who argued the mind (res cogitans) and body (res extensa) interact via the pineal gland, it remains a central topic in philosophy of mind.",
+      "accent": "mint",
+      "emoji": "♾️"
+    },
+    {
+      "id": "social-contract",
+      "title": "Social Contract Theory",
+      "wikipediaTitle": "Social contract",
+      "period": "17th-18th century · Europe",
+      "hook": "Why do we obey laws and surrender some freedoms to society?",
+      "fallbackGist": "Social contract theory explores the origin of society and the legitimacy of state authority over the individual. Thomas Hobbes, John Locke, and Jean-Jacques Rousseau each proposed different versions: Hobbes viewed it as escaping the state of nature, Locke as protecting natural rights, and Rousseau as general will and popular sovereignty.",
+      "accent": "saffron",
+      "emoji": "📜"
+    }
+  ]
+}
